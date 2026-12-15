@@ -10,11 +10,6 @@
       "name": "python-pro",
       "source": "./",
       "description": "Production Python 3.11+ standard: 8-linter pipeline, AST rule validator, lint-on-edit hook, skill auto-detection, and an MCP server."
-    },
-    {
-      "name": "python-pro-review",
-      "source": "./python-pro-review",
-      "description": "Read-only Python review: the /review command and six agents for correctness, typing, async code, API contracts, refactoring and tests."
     }
   ]
 }

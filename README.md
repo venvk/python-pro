@@ -50,14 +50,13 @@ example.py:5:14: F821 Undefined name `price` [ruff]
 
 ### <img src="assets/clients/claude.png" width="20" height="20" align="center" alt=""> Claude Code
 
-Install both plugins from this repository in one step:
+Install the plugin from this repository in one step:
 
 ```sh
 claude plugin install python-pro --marketplace venvk/python-pro
-claude plugin install python-pro-review --marketplace venvk/python-pro
 ```
 
-The first loads the skill, the `/py-lint` command, the edit hooks, the MCP server and the language server. The second adds the read-only `/review` command with six agents, documented in the [review plugin](python-pro-review/README.md). The same review plugin is listed in the Claude Directory: [add Python Pro Review](https://claude.ai/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory).
+This loads the skill, the `/py-lint` command, the edit hooks, the MCP server and the language server. For the read-only `/review` command with six agents, add [Python Pro Review from the Claude Directory](https://claude.ai/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory), documented in the [review plugin](python-pro-review/README.md).
 
 To work against a local clone instead, start Claude Code in your project with the path to the checkout. This loads the hooks, MCP tools and language server for that session.
 
