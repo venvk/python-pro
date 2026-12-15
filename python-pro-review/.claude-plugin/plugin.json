@@ -1,0 +1,19 @@
+{
+  "name": "python-pro-review",
+  "displayName": "Python Pro Review",
+  "version": "0.0.1",
+  "description": "Reviews Python 3.11+ changes before you merge: every finding names the line, the input that breaks it, and the fix with a regression test.",
+  "author": {
+    "name": "venvk",
+    "url": "https://github.com/venvk"
+  },
+  "homepage": "https://github.com/venvk/python-pro/tree/main/python-pro-review",
+  "repository": "https://github.com/venvk/python-pro",
+  "license": "MIT",
+  "keywords": [
+    "python",
+    "code-review",
+    "typing",
+    "asyncio"
+  ]
+}

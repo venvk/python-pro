@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+# cli/refactor_suggestions.py
+from __future__ import annotations
+
+import ast
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(slots=True)
+class RefactorSuggestion:
+    """An auto-detected refactoring opportunity."""
+
+    file: str
+    line: int
+    pattern: str
+    description: str
+    before: str
+    after: str
+    confidence: float  # 0.0 to 1.0
+
+    def to_compact(self) -> str:
+        return f"[{self.pattern}] L{self.line}: {self.description}"
+
+
+def _is_dataclass_decorator(decorator: ast.expr) -> bool:
+    """True if a decorator is `dataclass` or `dataclass(...)`."""
+    target = decorator.func if isinstance(decorator, ast.Call) else decorator
+    if isinstance(target, ast.Name):
+        return target.id == "dataclass"
+    if isinstance(target, ast.Attribute):
+        return target.attr == "dataclass"
+    return False
+
+
+def scan_tree(
+    file_path: str,
+    tree: ast.Module,
+) -> list[RefactorSuggestion]:
+    """Scan AST for common refactoring patterns."""
+    suggestions: list[RefactorSuggestion] = []
+    source_lines: list[str]
+    try:
+        source_lines = (
+            Path(file_path)
+            .read_text(
+                encoding="utf-8",
+                errors="replace",
+            )
+            .splitlines()
+        )
+    except OSError:
+        return suggestions
+
+    for node in ast.walk(tree):
+        # Pattern 1: if/elif/elif chain → match/case
+        if isinstance(node, ast.If):
+            chain_len = _count_elif_chain(node)
+            if chain_len >= 3:
+                src = (
+                    source_lines[node.lineno - 1]
+                    if node.lineno <= len(source_lines)
+                    else ""
+                )
+                suggestions.append(
+                    RefactorSuggestion(
+                        file=file_path,
+                        line=node.lineno,
+                        pattern="if_to_match",
+                        description=f"if/elif ({chain_len} branches) → match/case",
+                        before=src.strip(),
+                        after="match value:\n    case ...: ...",
+                        confidence=0.8,
+                    )
+                )
+
+        # Pattern 2: isinstance(x, (A, B)) → match/case
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "isinstance"
+            and len(node.args) > 1
+        ):
+            second = node.args[1]
+            if isinstance(second, ast.Tuple) and len(second.elts) > 3:
+                src = (
+                    source_lines[node.lineno - 1]
+                    if node.lineno <= len(source_lines)
+                    else ""
+                )
+                suggestions.append(
+                    RefactorSuggestion(
+                        file=file_path,
+                        line=node.lineno,
+                        pattern="isinstance_to_match",
+                        description=f"isinstance ({len(second.elts)}) → match/case",
+                        before=src.strip(),
+                        after="match value:\n    case TypeA: ...\n    case TypeB: ...",
+                        confidence=0.7,
+                    )
+                )
+
+        # Pattern 3: mutable default argument
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for default in node.args.defaults + node.args.kw_defaults:
+                if default and isinstance(default, (ast.List, ast.Dict, ast.Set)):
+                    src = (
+                        source_lines[node.lineno - 1]
+                        if node.lineno <= len(source_lines)
+                        else ""
+                    )
+                    suggestions.append(
+                        RefactorSuggestion(
+                            file=file_path,
+                            line=node.lineno,
+                            pattern="mutable_default",
+                            description=f"Mutable default in {node.name}() → use None",
+                            before=src.strip(),
+                            after=(
+                                f"def {node.name}(..., items=None):\n"
+                                "    if items is None:\n        items = []"
+                            ),
+                            confidence=0.95,
+                        )
+                    )
+
+        # Pattern 4: try/except/pass → contextlib.suppress
+        if isinstance(node, ast.Try):
+            for handler in node.handlers:
+                if (
+                    (
+                        handler.type is None
+                        or (
+                            isinstance(handler.type, ast.Name)
+                            and handler.type.id == "Exception"
+                        )
+                    )
+                    and len(handler.body) == 1
+                    and isinstance(handler.body[0], ast.Pass)
+                ):
+                    src = (
+                        source_lines[node.lineno - 1]
+                        if node.lineno <= len(source_lines)
+                        else ""
+                    )
+                    exc_name = ""
+                    if handler.type and isinstance(handler.type, ast.Name):
+                        exc_name = handler.type.id
+                    suggestions.append(
+                        RefactorSuggestion(
+                            file=file_path,
+                            line=node.lineno,
+                            pattern="suppress",
+                            description=f"except{exc_name}/pass → contextlib.suppress",
+                            before=src.strip(),
+                            after=f"with suppress({exc_name}): ...",
+                            confidence=0.85,
+                        )
+                    )
+
+        # Pattern 5: string concat in loop → join
+        if isinstance(node, (ast.For, ast.While)):
+            for child in ast.walk(node):
+                if (
+                    isinstance(child, ast.AugAssign)
+                    and isinstance(child.op, ast.Add)
+                    and isinstance(child.value, (ast.Constant, ast.JoinedStr))
+                ):
+                    src = (
+                        source_lines[child.lineno - 1]
+                        if child.lineno <= len(source_lines)
+                        else ""
+                    )
+                    suggestions.append(
+                        RefactorSuggestion(
+                            file=file_path,
+                            line=child.lineno,
+                            pattern="join_in_loop",
+                            description="String concat in loop → use ''.join()",
+                            before=src.strip(),
+                            after="parts = []; result = ''.join(parts)",
+                            confidence=0.9,
+                        )
+                    )
+                    break
+
+        # Pattern 6: class without __slots__
+        if isinstance(node, ast.ClassDef):
+            # A @dataclass(slots=True) generates __slots__ itself; never flag it.
+            is_dataclass = any(_is_dataclass_decorator(d) for d in node.decorator_list)
+            has_slots = False
+            for item in node.body:
+                if isinstance(item, ast.Assign):
+                    for target in item.targets:
+                        if isinstance(target, ast.Name) and target.id == "__slots__":
+                            has_slots = True
+                elif (
+                    isinstance(item, ast.AnnAssign)
+                    and isinstance(item.target, ast.Name)
+                    and item.target.id == "__slots__"
+                ):
+                    has_slots = True
+            if not has_slots and not is_dataclass:
+                # Skip small classes.
+                methods = [
+                    m
+                    for m in node.body
+                    if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef))
+                ]
+                if len(methods) > 2:
+                    suggestions.append(
+                        RefactorSuggestion(
+                            file=file_path,
+                            line=node.lineno,
+                            pattern="add_slots",
+                            description=(
+                                f"Class {node.name} missing __slots__ "
+                                f"({len(methods)} methods)"
+                            ),
+                            before=f"class {node.name}:",
+                            after=(
+                                f"class {node.name}:\n"
+                                "    __slots__ = ('field1', 'field2')"
+                            ),
+                            confidence=0.6,
+                        )
+                    )
+
+    return suggestions
+
+
+def _count_elif_chain(node: ast.If) -> int:
+    """Count the length of an if/elif chain."""
+    count = 1
+    current = node
+    while current.orelse:
+        if len(current.orelse) == 1 and isinstance(current.orelse[0], ast.If):
+            count += 1
+            current = current.orelse[0]
+        else:
+            break
+    return count

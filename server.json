@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.venvk/python-pro",
+  "title": "Python Pro",
+  "description": "Lint, type-check and fix Python files locally with Ruff, mypy and AST checks.",
+  "version": "0.0.1",
+  "repository": {
+    "url": "https://github.com/venvk/python-pro",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/venvk/python-pro/releases/download/v0.0.1/python-pro.mcpb",
+      "fileSha256": "82ec0ed2fe0ae32eb9d3c405b2ec38b813c5fd68cd14623c82e012e620508c17",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

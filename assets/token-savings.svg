@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 380" width="840" height="380" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif">
+  <title id="title">Estimated tokens per Python edit</title>
+  <desc id="desc">Paired bars compare estimated token use without and with python-pro on a shared scale. Savings range from 54% to 68%.</desc>
+  <rect width="840" height="380" rx="18" fill="#101927"/>
+  <g fill="#f1f5fa" font-size="16">
+    <text x="28" y="41" font-size="21" font-weight="600">Estimated tokens per edit</text>
+    <rect x="430" y="28" width="14" height="14" rx="4" fill="#91aaff"/>
+    <text x="453" y="41">Without python-pro</text>
+    <rect x="632" y="28" width="14" height="14" rx="4" fill="#52e0be"/>
+    <text x="655" y="41">With python-pro</text>
+  </g>
+  <path d="M28 66H812 M28 163H812 M28 260H812 M144 83V339 M244 83V339 M344 83V339 M444 83V339 M544 83V339 M644 83V339" stroke="#283648"/>
+  <g fill="#aebdd2" font-size="14" text-anchor="middle">
+    <text x="144" y="362">0</text><text x="244" y="362">5k</text>
+    <text x="344" y="362">10k</text><text x="444" y="362">15k</text>
+    <text x="544" y="362">20k</text><text x="644" y="362">25k</text>
+    <text x="771" y="362">Saved</text>
+  </g>
+  <g fill="#e6eef9" font-size="17" font-weight="500">
+    <text x="28" y="120">300 lines</text>
+    <text x="28" y="217">1,000 lines</text>
+    <text x="28" y="314">3,000 lines</text>
+  </g>
+  <!-- One horizontal unit represents 50 tokens. -->
+  <g fill="#91aaff">
+    <rect x="144" y="87" width="110" height="22" rx="5"/>
+    <rect x="144" y="184" width="240" height="22" rx="5"/>
+    <rect x="144" y="281" width="500" height="22" rx="5"/>
+  </g>
+  <g fill="#52e0be">
+    <rect x="144" y="119" width="51" height="22" rx="5"/>
+    <rect x="144" y="216" width="80" height="22" rx="5"/>
+    <rect x="144" y="313" width="160" height="22" rx="5"/>
+  </g>
+  <g fill="#f1f5fa" font-size="16" font-weight="600">
+    <text x="264" y="104">5,500</text><text x="205" y="136">2,550</text>
+    <text x="394" y="201">12,000</text><text x="234" y="233">4,000</text>
+    <text x="654" y="298">25,000</text><text x="314" y="330">8,000</text>
+  </g>
+  <g fill="#52e0be" font-weight="700" font-size="25" text-anchor="middle">
+    <text x="771" y="123">54%</text>
+    <text x="771" y="220">67%</text>
+    <text x="771" y="317">68%</text>
+  </g>
+</svg>

@@ -1,0 +1,41 @@
+# Python and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Local checks
+/AGENTS.md
+/CLAUDE.md
+/tests/
+/pytest.ini
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+*.swp
+*.log
+
+# runtime learning data (machine-specific)
+memory/patterns.json
+
+# local dev caches / build artifacts (not part of the plugin)
+graphify-out/
+*.egg-info/
+build/
+dist/
+*.mcpb
+/.mcpregistry_*

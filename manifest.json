@@ -1,0 +1,18 @@
+{
+  "manifest_version": "0.4",
+  "name": "python-pro",
+  "display_name": "Python Pro",
+  "version": "0.0.1",
+  "description": "Lint, type-check and fix local Python files from an MCP client.",
+  "author": {"name": "venvk", "url": "https://github.com/venvk"},
+  "homepage": "https://github.com/venvk/python-pro",
+  "license": "MIT",
+  "server": {
+    "type": "uv",
+    "entry_point": "launch.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--project", "${__dirname}", "${__dirname}/launch.py"]
+    }
+  }
+}
