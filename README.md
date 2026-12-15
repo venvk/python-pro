@@ -12,7 +12,7 @@
   <a href="https://github.com/venvk/python-pro/releases/latest"><img src="https://img.shields.io/github/downloads/venvk/python-pro/latest/total?style=flat-square&amp;logo=github&amp;label=downloads" alt="Downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-26965C?style=flat-square" alt="MIT license"></a>
   <br>
-  <a href="python-pro-review/README.md"><img src="https://img.shields.io/badge/Python_Pro_Review-plugin-D97757?style=flat-square&amp;logo=claude&amp;logoColor=white" alt="Python Pro Review"></a>
+  <a href="https://claude.ai/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory"><img src="https://img.shields.io/badge/Claude_Directory-Add_Python_Pro_Review-D97757?style=flat-square&amp;logo=claude&amp;logoColor=white" alt="Add Python Pro Review from the Claude Directory"></a>
   <a href="#claude-code"><img src="https://img.shields.io/badge/Claude_Code-Plugin-D97757?style=flat-square&amp;logo=claude&amp;logoColor=white" alt="Claude Code plugin"></a>
   <a href="scripts/run-mcp.sh"><img src="https://img.shields.io/badge/MCP-50_tools-8A2BE2?style=flat-square&amp;logo=modelcontextprotocol&amp;logoColor=white" alt="50 MCP tools"></a>
   <a href="scripts/run-lsp.sh"><img src="https://img.shields.io/badge/LSP-server-3178C6?style=flat-square" alt="LSP server"></a>
@@ -25,7 +25,7 @@ python-pro fixes Python files locally and reports the issues that remain.
 Run it from the command line or after Python edits in Claude Code.
 The checks and fixes run without a model call.
 
-For a read-only review, install the [review plugin](python-pro-review/README.md), which adds the `/review` command and six agents.
+For a read-only review, add [Python Pro Review from the Claude Directory](https://claude.ai/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory), which brings the `/review` command and six agents.
 
 [Quick start](#quick-start) · [Token savings](#estimated-token-savings) · [Integrations](#integrations) · [Python rules](skills/python-pro/SKILL.md)
 
@@ -57,7 +57,7 @@ claude plugin install python-pro --marketplace venvk/python-pro
 claude plugin install python-pro-review --marketplace venvk/python-pro
 ```
 
-The first loads the skill, the `/py-lint` command, the edit hooks, the MCP server and the language server. The second adds the read-only `/review` command with six agents, documented in the [review plugin](python-pro-review/README.md).
+The first loads the skill, the `/py-lint` command, the edit hooks, the MCP server and the language server. The second adds the read-only `/review` command with six agents, documented in the [review plugin](python-pro-review/README.md). The same review plugin is listed in the Claude Directory: [add Python Pro Review](https://claude.ai/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory).
 
 To work against a local clone instead, start Claude Code in your project with the path to the checkout. This loads the hooks, MCP tools and language server for that session.
 
