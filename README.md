@@ -424,6 +424,7 @@ Rule files guide the agent. The Claude Code post-edit hook also applies fixes in
 
 - [Claude Directory](https://claude.ai/customize/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory): Python Pro Review, the read-only `/review` edition.
 - [GitHub repository](https://github.com/venvk/python-pro): source, issues and releases.
+- [MCP server](https://github.com/venvk/python-pro/tree/main/mcp_server): the stdio server behind the `python-pro` tools, in `mcp_server/`.
 - [GitHub MCP package](https://github.com/venvk/python-pro/releases/latest/download/python-pro.mcpb): the `python-pro.mcpb` bundle for Claude Desktop and other MCPB hosts.
 - [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.venvk%2Fpython-pro): `io.github.venvk/python-pro`, the stdio server.
 - [Wiki](https://github.com/venvk/python-pro/wiki): installation, codemods and examples.
