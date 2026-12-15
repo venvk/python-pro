@@ -12,9 +12,10 @@
   <a href="https://github.com/venvk/python-pro/releases/latest"><img src="https://img.shields.io/github/downloads/venvk/python-pro/latest/total?style=flat-square&amp;logo=github&amp;label=downloads" alt="Downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-26965C?style=flat-square" alt="MIT license"></a>
   <br>
-  <a href="https://claude.ai/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory"><img src="https://img.shields.io/badge/Claude_Directory-Add_Python_Pro_Review-D97757?style=flat-square&amp;logo=claude&amp;logoColor=white" alt="Add Python Pro Review from the Claude Directory"></a>
+  <a href="https://claude.ai/customize/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory"><img src="https://img.shields.io/badge/Claude_Directory-Add_Python_Pro_Review-D97757?style=flat-square&amp;logo=claude&amp;logoColor=white" alt="Add Python Pro Review from the Claude Directory"></a>
   <a href="#claude-code"><img src="https://img.shields.io/badge/Claude_Code-Plugin-D97757?style=flat-square&amp;logo=claude&amp;logoColor=white" alt="Claude Code plugin"></a>
   <a href="scripts/run-mcp.sh"><img src="https://img.shields.io/badge/MCP-50_tools-8A2BE2?style=flat-square&amp;logo=modelcontextprotocol&amp;logoColor=white" alt="50 MCP tools"></a>
+  <a href="https://registry.modelcontextprotocol.io/?q=io.github.venvk%2Fpython-pro"><img src="https://img.shields.io/badge/Official_MCP_Registry-listed-8A2BE2?style=flat-square&amp;logo=modelcontextprotocol&amp;logoColor=white" alt="Listed in the Official MCP Registry"></a>
   <a href="scripts/run-lsp.sh"><img src="https://img.shields.io/badge/LSP-server-3178C6?style=flat-square" alt="LSP server"></a>
   <a href="#estimated-token-savings"><img src="https://img.shields.io/badge/Estimated_token_savings-54%E2%80%9368%25-087E71?style=flat-square" alt="Estimated token savings of 54–68%"></a>
 </p>
@@ -25,7 +26,7 @@ python-pro fixes Python files locally and reports the issues that remain.
 Run it from the command line or after Python edits in Claude Code.
 The checks and fixes run without a model call.
 
-For a read-only review, add [Python Pro Review from the Claude Directory](https://claude.ai/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory), which brings the `/review` command and six agents.
+For a read-only review, add [Python Pro Review from the Claude Directory](https://claude.ai/customize/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory), which brings the `/review` command and six agents.
 
 [Quick start](#quick-start) · [Token savings](#estimated-token-savings) · [Integrations](#integrations) · [Python rules](skills/python-pro/SKILL.md)
 
@@ -56,7 +57,7 @@ Install the plugin from this repository in one step:
 claude plugin install python-pro --marketplace venvk/python-pro
 ```
 
-This loads the skill, the `/py-lint` command, the edit hooks, the MCP server and the language server. For the read-only `/review` command with six agents, add [Python Pro Review from the Claude Directory](https://claude.ai/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory), documented in the [review plugin](python-pro-review/README.md).
+This loads the skill, the `/py-lint` command, the edit hooks, the MCP server and the language server. For the read-only `/review` command with six agents, add [Python Pro Review from the Claude Directory](https://claude.ai/customize/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory), documented in the [review plugin](python-pro-review/README.md).
 
 To work against a local clone instead, start Claude Code in your project with the path to the checkout. This loads the hooks, MCP tools and language server for that session.
 
@@ -418,3 +419,11 @@ Rule files guide the agent. The Claude Code post-edit hook also applies fixes in
 - `PYTHON_PRO_RUN_ON_EDIT=1` lets the post-edit hook execute the edited script. This is off by default.
 
 [Wiki](https://github.com/venvk/python-pro/wiki) · [Installation and Git hooks](https://github.com/venvk/python-pro/wiki/Installation)
+
+## Links
+
+- [Claude Directory](https://claude.ai/customize/plugins/id/ed2e35c4-3ec6-44b4-ade2-8c13a9a7959f%40anthropic-plugin-directory?via=directory): Python Pro Review, the read-only `/review` edition.
+- [GitHub repository](https://github.com/venvk/python-pro): source, issues and releases.
+- [GitHub MCP package](https://github.com/venvk/python-pro/releases/latest/download/python-pro.mcpb): the `python-pro.mcpb` bundle for Claude Desktop and other MCPB hosts.
+- [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.venvk%2Fpython-pro): `io.github.venvk/python-pro`, the stdio server.
+- [Wiki](https://github.com/venvk/python-pro/wiki): installation, codemods and examples.
