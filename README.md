@@ -17,6 +17,7 @@
   <a href="scripts/run-mcp.sh"><img src="https://img.shields.io/badge/MCP-50_tools-8A2BE2?style=flat-square&amp;logo=modelcontextprotocol&amp;logoColor=white" alt="50 MCP tools"></a>
   <a href="https://registry.modelcontextprotocol.io/?q=io.github.venvk%2Fpython-pro"><img src="https://img.shields.io/badge/Official_MCP_Registry-listed-8A2BE2?style=flat-square&amp;logo=modelcontextprotocol&amp;logoColor=white" alt="Listed in the Official MCP Registry"></a>
   <a href="https://mcpservers.org/servers/venvk/python-pro"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org"></a>
+  <a href="https://mcprush.com/to/python-pro-mcp?ref=badge"><img src="https://mcprush.com/badge/python-pro-mcp/score.svg" alt="Python Pro MCP on mcprush"></a>
   <a href="scripts/run-lsp.sh"><img src="https://img.shields.io/badge/LSP-server-3178C6?style=flat-square" alt="LSP server"></a>
   <a href="#estimated-token-savings"><img src="https://img.shields.io/badge/Estimated_token_savings-54%E2%80%9368%25-087E71?style=flat-square" alt="Estimated token savings of 54–68%"></a>
 </p>
@@ -427,3 +428,4 @@ Rule files guide the agent. The Claude Code post-edit hook also applies fixes in
 - [Official MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.venvk%2Fpython-pro): `io.github.venvk/python-pro`, the stdio server.
 - [Glama](https://glama.ai/mcp/servers/@venvk/python-pro): `python-pro` in the Glama MCP registry.
 - [mcpservers.org](https://mcpservers.org/servers/venvk/python-pro): `python-pro` in the Awesome MCP Servers directory.
+- [mcprush](https://mcprush.com/venvk/python-pro-mcp): `python-pro` in the mcprush MCP directory, security grade A.
