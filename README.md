@@ -114,55 +114,239 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and N
 npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g
 ```
 
-It finds the clients on your computer and lists them. Keep the ones you want selected and confirm. If you use the
-Claude Code plugin, leave Claude Code out. Leave out Zed too: it has its own note below. Then restart the client and look for `python-pro` in its tools.
+It finds the clients on your computer and lists them. Keep the ones you want selected and confirm. Leave out
+Claude Code if you use the plugin, and Zed, which has its own command below. Then restart the client and look for
+`python-pro` in its tools.
 
-To set up one client without questions, add `-y -a` and its id from the lists below, for example `-y -a cursor`.
+To set up just one client, open it below and copy its command.
 
 <details>
 <summary><strong>Editors and IDEs</strong>: Cursor, VS Code, Windsurf, Zed, JetBrains and more</summary>
 
-| Client | Agent id | Notes |
-| --- | --- | --- |
-| <img src="assets/clients/antigravity.png" width="18" height="18" align="center" alt=""> Antigravity | `antigravity` |  |
-| <img src="assets/clients/cline.png" width="18" height="18" align="center" alt=""> Cline extension for VS Code | `cline` |  |
-| <img src="assets/clients/cursor.png" width="18" height="18" align="center" alt=""> Cursor | `cursor` |  |
-| <img src="assets/clients/junie.png" width="18" height="18" align="center" alt=""> Junie for JetBrains and Junie CLI | `junie` | Uses `~/.junie/mcp/mcp.json`. |
-| <img src="assets/clients/vscode.png" width="18" height="18" align="center" alt=""> VS Code | `vscode` |  |
-| <img src="assets/clients/windsurf.png" width="18" height="18" align="center" alt=""> Windsurf | `windsurf` |  |
-| <img src="assets/clients/zed.png" width="18" height="18" align="center" alt=""> Zed | `zed` | Run the command in the project root with `-y -a zed` instead of `-g`. |
+<details>
+<summary><img src="assets/clients/antigravity.png" width="18" height="18" align="center" alt=""> Antigravity</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a antigravity
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/cline.png" width="18" height="18" align="center" alt=""> Cline extension for VS Code</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a cline
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/cursor.png" width="18" height="18" align="center" alt=""> Cursor</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a cursor
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/junie.png" width="18" height="18" align="center" alt=""> Junie for JetBrains and Junie CLI</summary>
+
+Uses `~/.junie/mcp/mcp.json`.
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a junie
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/vscode.png" width="18" height="18" align="center" alt=""> VS Code</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a vscode
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/windsurf.png" width="18" height="18" align="center" alt=""> Windsurf</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a windsurf
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/zed.png" width="18" height="18" align="center" alt=""> Zed</summary>
+
+Run it in the root of the project where you want the checks.
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -y -a zed
+```
+
+</details>
+
 
 </details>
 
 <details>
 <summary><strong>Terminal agents</strong>: Codex, Gemini CLI, Copilot CLI, OpenCode, Goose and more</summary>
 
-Codex has its own command:
+<details>
+<summary><img src="assets/clients/codex.png" width="18" height="18" align="center" alt=""> Codex</summary>
 
 ```sh
 codex mcp add python-pro -- uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro
 ```
 
-| Client | Agent id | Notes |
-| --- | --- | --- |
-| <img src="assets/clients/amp.png" width="18" height="18" align="center" alt=""> Amp | `amp` |  |
-| <img src="assets/clients/cline.png" width="18" height="18" align="center" alt=""> Cline CLI | `cline-cli` |  |
-| <img src="assets/clients/devin.png" width="18" height="18" align="center" alt=""> Devin CLI | `devin` | Shared with Devin Local. Skip it if Devin already imports your Windsurf settings. |
-| <img src="assets/clients/factory.png" width="18" height="18" align="center" alt=""> Factory Droid | `factory-droid` |  |
-| <img src="assets/clients/fx.png" width="18" height="18" align="center" alt=""> fx | `fx` |  |
-| <img src="assets/clients/gemini.png" width="18" height="18" align="center" alt=""> Gemini CLI | `gemini-cli` |  |
-| <img src="assets/clients/copilot.png" width="18" height="18" align="center" alt=""> GitHub Copilot CLI | `github-copilot-cli` |  |
-| <img src="assets/clients/goose.png" width="18" height="18" align="center" alt=""> Goose | `goose` |  |
-| <img src="assets/clients/grok.png" width="18" height="18" align="center" alt=""> Grok Build | `grok-build` |  |
-| <img src="assets/clients/hermes.png" width="18" height="18" align="center" alt=""> Hermes Agent | `hermes` |  |
-| <img src="assets/clients/kilo.png" width="18" height="18" align="center" alt=""> Kilo Code | `kilo-code` |  |
-| <img src="assets/clients/kimi.png" width="18" height="18" align="center" alt=""> Kimi Code | `kimi-code` |  |
-| <img src="assets/clients/kiro.png" width="18" height="18" align="center" alt=""> Kiro CLI | `kiro-cli` |  |
-| <img src="assets/clients/mastra.png" width="18" height="18" align="center" alt=""> Mastra Code | `mastracode` |  |
-| <img src="assets/clients/mcporter.png" width="18" height="18" align="center" alt=""> MCPorter | `mcporter` |  |
-| <img src="assets/clients/openclaw.png" width="18" height="18" align="center" alt=""> OpenClaw | `openclaw` |  |
-| <img src="assets/clients/opencode.png" width="18" height="18" align="center" alt=""> OpenCode | `opencode` |  |
-| <img src="assets/clients/pi.png" width="18" height="18" align="center" alt=""> Pi | `pi` | Run `pi install npm:pi-mcp-adapter` first, then `/reload`. |
+</details>
+<details>
+<summary><img src="assets/clients/amp.png" width="18" height="18" align="center" alt=""> Amp</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a amp
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/cline.png" width="18" height="18" align="center" alt=""> Cline CLI</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a cline-cli
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/devin.png" width="18" height="18" align="center" alt=""> Devin CLI</summary>
+
+Shared with Devin Local. Skip it if Devin already imports your Windsurf settings.
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a devin
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/factory.png" width="18" height="18" align="center" alt=""> Factory Droid</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a factory-droid
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/fx.png" width="18" height="18" align="center" alt=""> fx</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a fx
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/gemini.png" width="18" height="18" align="center" alt=""> Gemini CLI</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a gemini-cli
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/copilot.png" width="18" height="18" align="center" alt=""> GitHub Copilot CLI</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a github-copilot-cli
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/goose.png" width="18" height="18" align="center" alt=""> Goose</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a goose
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/grok.png" width="18" height="18" align="center" alt=""> Grok Build</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a grok-build
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/hermes.png" width="18" height="18" align="center" alt=""> Hermes Agent</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a hermes
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/kilo.png" width="18" height="18" align="center" alt=""> Kilo Code</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a kilo-code
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/kimi.png" width="18" height="18" align="center" alt=""> Kimi Code</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a kimi-code
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/kiro.png" width="18" height="18" align="center" alt=""> Kiro CLI</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a kiro-cli
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/mastra.png" width="18" height="18" align="center" alt=""> Mastra Code</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a mastracode
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/mcporter.png" width="18" height="18" align="center" alt=""> MCPorter</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a mcporter
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/openclaw.png" width="18" height="18" align="center" alt=""> OpenClaw</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a openclaw
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/opencode.png" width="18" height="18" align="center" alt=""> OpenCode</summary>
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a opencode
+```
+
+</details>
+<details>
+<summary><img src="assets/clients/pi.png" width="18" height="18" align="center" alt=""> Pi</summary>
+
+Run `pi install npm:pi-mcp-adapter` first, then this command, then `/reload`.
+
+```sh
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a pi
+```
+
+</details>
+
 
 </details>
 
