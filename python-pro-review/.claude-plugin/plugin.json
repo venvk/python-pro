@@ -1,7 +1,7 @@
 {
   "name": "python-pro-review",
   "displayName": "Python Pro Review",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "A senior Python reviewer for your next merge. Traces each change through its callers and tests, then reports real defects in typing, async, design and resource handling, each with the line, the input that breaks it, the smallest fix and a regression test.",
   "author": {
     "name": "venvk",
