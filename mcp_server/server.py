@@ -6,7 +6,7 @@ from __future__ import annotations
 from asyncio import run, to_thread
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as package_version
-from json import dumps
+from json import dumps, loads
 from pathlib import Path
 
 from mcp.server import Server
@@ -54,7 +54,9 @@ def _package_version() -> str:
     try:
         return package_version("python-pro-mcp")
     except PackageNotFoundError:
-        return "0.0.1"
+        manifest: Path = Path(__file__).parents[1] / "manifest.json"
+        version: str = loads(manifest.read_text(encoding="utf-8"))["version"]
+        return version
 
 
 app: Server = Server("python-pro", version=_package_version())

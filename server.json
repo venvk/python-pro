@@ -12,7 +12,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/venvk/python-pro/releases/download/v0.0.5/python-pro.mcpb",
-      "fileSha256": "c2ec64b292981069e8bbef5a1f06cce979252355f3b750ec345b2d94744a4897",
+      "fileSha256": "e630fd5ecb710bf88cc9efea08fb201438ce65ec3a050d2b0b6c0f2eb975a8dc",
       "transport": {
         "type": "stdio"
       }
