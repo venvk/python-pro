@@ -13,7 +13,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - if: env.GH_TOKEN != ''
         run: |
           bash .github/badges/update.sh
