@@ -20,13 +20,9 @@ depends on. Follow the project's Python version and local conventions.
 - Parametrize generics and nest types at most three levels deep. Name a deeper shape
   with a type alias, dataclass or `TypedDict`.
 
-For a timeout where zero means immediate expiry, default only the missing value.
-
-```python
-def effective_timeout(seconds: float | None) -> float:
-    """Use the default timeout only when the caller omits a value."""
-    return 30.0 if seconds is None else seconds
-```
+For a timeout where zero means immediate expiry, default only the missing value:
+compare it with `None` explicitly. A truthiness check or an `or` fallback would also
+replace a valid zero.
 
 Check `None`, zero and a positive fractional value. If a negative timeout has
 no defined meaning, establish the expected behavior with the caller first.

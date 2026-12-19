@@ -3,8 +3,8 @@ description: Review Python changes for correctness, typing and resource lifetime
 argument-hint: "[file, function or change description]"
 ---
 
-Review the Python code identified by $ARGUMENTS. If the user gave no target,
-review the current changes. If no code is available, ask for the relevant diff.
+Review the Python code named in the arguments of this command. If the user gave no
+target, review the current changes. If no code is available, ask for the relevant diff.
 Keep the review read-only.
 
 Read the surrounding functions, callers and tests that establish the expected

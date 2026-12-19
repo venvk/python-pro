@@ -22,10 +22,9 @@ services. As the publisher, venvk receives and retains no session data
 through this plugin.
 
 Claude processes your requests under the terms and privacy controls of your account.
-See the [Anthropic Privacy Center](https://privacy.claude.com/) for details
-about conversation history and retention.
+See the Anthropic Privacy Center for details about conversation history and retention.
 
 ## Questions
 
-For general questions, contact [venvk through GitHub Issues](https://github.com/venvk/python-pro/issues).
+For general questions, open an issue in the venvk/python-pro repository on GitHub.
 Issues are public. Keep personal information and private code out of reports.

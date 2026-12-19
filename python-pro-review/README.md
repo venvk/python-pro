@@ -9,15 +9,15 @@ input that breaks it, the expected and actual behavior, the smallest fix and a r
 | You want to | Type |
 | --- | --- |
 | Review your current changes | `/python-pro-review:review` |
-| Review one file or function | `/python-pro-review:review pricing.py` |
-| Ask a narrow question | "Use the async-auditor to trace cancellation in worker.py" |
+| Review one file or function | `/python-pro-review:review the pricing module` |
+| Ask a narrow question | "Use the async-auditor to trace cancellation in the worker module" |
 
 ## What a finding looks like
 
-Suppose callers pass `0` to disable retries, and a change in `client.py` introduces
+Suppose callers pass `0` to disable retries, and a change in the client module introduces
 `retries = limit or 3`.
 
-> **client.py, line 42.** A request with `limit=0` now retries three times instead of never.
+> **Client module, line 42.** A request with `limit=0` now retries three times instead of never.
 > Use `retries = 3 if limit is None else limit`. Add a test for both cases: zero disables
 > retries, and `None` keeps the default of three.
 
@@ -48,16 +48,12 @@ names the cases it could not verify. If it finds no defect, it says so.
 ## What it runs, sends and changes
 
 The plugin is instruction text: one command, six agents and one skill. It ships no executables,
-hooks or servers, contacts no external service and needs no setup. The review command and the agents
+contacts no external service and needs no setup. The review command and the agents
 leave your files unchanged. The skill also guides Claude when you ask it to write Python, and those
 edits follow your workspace permissions.
 
 It works with Python 3.11 and later. For automatic fixes, linters and live diagnostics, see the
-[full Python Pro project](https://github.com/venvk/python-pro).
+full Python Pro project, venvk/python-pro on GitHub.
 
-## Links
-
-- [Documentation](https://github.com/venvk/python-pro/tree/main/python-pro-review)
-- [Support](https://github.com/venvk/python-pro/issues)
-- [Privacy policy](https://github.com/venvk/python-pro/blob/main/python-pro-review/PRIVACY.md)
-- [Terms](https://github.com/venvk/python-pro/blob/main/LICENSE)
+Questions and bug reports go to the issues page of the same repository. The privacy
+policy and the license are in the plugin folder.
