@@ -4,6 +4,9 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 env_ready && exit 0
 mkdir -p "$DATA"
+# Python and uv read modules and settings from the current directory, which may be an
+# untrusted project.
+cd "$DATA" || exit 1
 
 # The MCP server, language server and hooks may all start at once. One builds.
 LOCK="$VENV.lock"

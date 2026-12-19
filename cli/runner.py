@@ -56,7 +56,8 @@ class TestRunner:
         if not path.exists():
             return f"{target}: path not found"
 
-        root: Path = project_root(path)
+        # project_root() starts at the parent, so give it an entry inside a directory.
+        root: Path = project_root(path / "_" if path.is_dir() else path)
         args: list[str] = ["-m", "pytest", "-q", "--no-header", str(path)]
         if expression:
             args.extend(["-k", expression])
