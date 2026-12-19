@@ -108,14 +108,16 @@ command and six agents, and [runs no code](python-pro-review/README.md).
 
 ### Any MCP client
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and Node.js. Find your client's
-id below and put it in place of `AGENT_ID`:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and Node.js, then run:
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -a AGENT_ID
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g
 ```
 
-Restart the client and look for `python-pro` in its tools.
+It finds the clients on your computer and lists them. Keep the ones you want selected and confirm. If you use the
+Claude Code plugin, leave Claude Code out. Leave out Zed too: it has its own note below. Then restart the client and look for `python-pro` in its tools.
+
+To set up one client without questions, add `-y -a` and its id from the lists below, for example `-y -a cursor`.
 
 <details>
 <summary><strong>Editors and IDEs</strong>: Cursor, VS Code, Windsurf, Zed, JetBrains and more</summary>
@@ -128,7 +130,7 @@ Restart the client and look for `python-pro` in its tools.
 | <img src="assets/clients/junie.png" width="18" height="18" align="center" alt=""> Junie for JetBrains and Junie CLI | `junie` | Uses `~/.junie/mcp/mcp.json`. |
 | <img src="assets/clients/vscode.png" width="18" height="18" align="center" alt=""> VS Code | `vscode` |  |
 | <img src="assets/clients/windsurf.png" width="18" height="18" align="center" alt=""> Windsurf | `windsurf` |  |
-| <img src="assets/clients/zed.png" width="18" height="18" align="center" alt=""> Zed | `zed` | Run it in the project root and replace `-g` with `-y`. |
+| <img src="assets/clients/zed.png" width="18" height="18" align="center" alt=""> Zed | `zed` | Run the command in the project root with `-y -a zed` instead of `-g`. |
 
 </details>
 
@@ -168,7 +170,7 @@ codex mcp add python-pro -- uvx --from git+https://github.com/venvk/python-pro@v
 <summary><strong>Claude Desktop</strong></summary>
 
 Open [python-pro.mcpb](https://github.com/venvk/python-pro/releases/latest/download/python-pro.mcpb) in
-Claude Desktop, or use the command above with the id `claude-desktop`.
+Claude Desktop, or select Claude Desktop in the command above.
 
 </details>
 
