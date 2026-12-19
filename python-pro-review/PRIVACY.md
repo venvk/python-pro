@@ -26,5 +26,5 @@ See the Anthropic Privacy Center for details about conversation history and rete
 
 ## Questions
 
-For general questions, open an issue in the venvk/python-pro repository on GitHub.
+For general questions, open an issue in the plugin's repository on GitHub.
 Issues are public. Keep personal information and private code out of reports.

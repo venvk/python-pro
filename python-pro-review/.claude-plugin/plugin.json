@@ -3,17 +3,12 @@
   "displayName": "Python Pro Review",
   "version": "0.0.5",
   "description": "A senior Python reviewer for your next merge. Traces each change through its callers and tests, then reports real defects in typing, async, design and resource handling, each with the line, the input that breaks it, the smallest fix and a regression test.",
-  "icon": "./.claude-plugin/icon.png",
   "author": {
     "name": "venvk",
     "url": "https://github.com/venvk"
   },
   "homepage": "https://github.com/venvk/python-pro/tree/main/python-pro-review",
   "repository": "https://github.com/venvk/python-pro",
-  "documentationUrl": "https://github.com/venvk/python-pro/tree/main/python-pro-review",
-  "supportUrl": "https://github.com/venvk/python-pro/issues",
-  "privacyPolicyUrl": "https://github.com/venvk/python-pro/blob/main/python-pro-review/PRIVACY.md",
-  "termsOfServiceUrl": "https://github.com/venvk/python-pro/blob/main/LICENSE",
   "license": "MIT",
   "keywords": [
     "python",

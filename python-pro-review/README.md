@@ -53,7 +53,7 @@ leave your files unchanged. The skill also guides Claude when you ask it to writ
 edits follow your workspace permissions.
 
 It works with Python 3.11 and later. For automatic fixes, linters and live diagnostics, see the
-full Python Pro project, venvk/python-pro on GitHub.
+full Python Pro project in the same repository on GitHub.
 
-Questions and bug reports go to the issues page of the same repository. The privacy
+Questions and bug reports go to the issues page of that repository. The privacy
 policy and the license are in the plugin folder.
