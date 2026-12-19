@@ -10,8 +10,6 @@ venv/
 # Local checks
 /AGENTS.md
 /CLAUDE.md
-/tests/
-/pytest.ini
 .coverage
 .coverage.*
 htmlcov/
