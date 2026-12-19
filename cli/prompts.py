@@ -14,7 +14,7 @@ _STATUS: Final[dict[str, str]] = {
     "ok": "✓",
     "warn": "⚠",
     "error": "✗",
-    "fix": "→",
+    "fix": "fix:",
     "skip": "⊘",
 }
 
@@ -47,7 +47,7 @@ class CompactPrompt:
             parts.append(f"  {grouped}")
 
         if self.actions:
-            parts.append(f"  → {'; '.join(self.actions[:3])}")
+            parts.append(f"  next: {'; '.join(self.actions[:3])}")
 
         if self.refs:
             parts.append(f"  ♻ {'; '.join(self.refs[:2])}")
@@ -60,7 +60,7 @@ class CompactPrompt:
             return f"clean: {self.file}"
         issues_str = ",".join(self.issues[:5])
         actions_str = ",".join(self.actions[:3])
-        return f"{issues_str} → {actions_str}"
+        return f"{issues_str}; fix: {actions_str}"
 
 
 @dataclass(slots=True)
@@ -74,7 +74,7 @@ class PromptBatch:
         if not self.prompts:
             return "all clean"
 
-        lines = []
+        lines: list[str] = []
         for p in self.prompts:
             lines.append(p.to_tokens())
 
@@ -205,7 +205,7 @@ class PromptBuilder:
     @staticmethod
     def batch(results: list[object]) -> PromptBatch:
         """Build batch prompt from multiple results."""
-        prompts = []
+        prompts: list[CompactPrompt] = []
         for r in results:
             if hasattr(r, "lint_errors"):
                 prompts.append(PromptBuilder.from_pipeline_result(r))
@@ -319,24 +319,24 @@ INSTRUCTIONS: Final[dict[str, str]] = {
 
 # Skill-specific compact instructions.
 SKILL_INSTRUCTIONS: Final[dict[str, str]] = {
-    "async": "use asyncio.gather, Semaphore, TaskGroup",
+    "async": "TaskGroup, Semaphore, timeout, never block the loop",
     "data_structures": "prefer deque, Counter, defaultdict",
-    "typing": "strict types, no Any/Optional, use X | None",
-    "performance": "lazy imports, cachetools, slots",
+    "typing": "annotate all, no Any/Optional, list[str] not list, nest max 3",
+    "performance": "measure first, then slots, lru_cache, generators",
     "memory": "__slots__, generators, sys.getsizeof",
-    "http": "aiohttp over requests, async by default",
-    "database": "asyncpg over psycopg2, pool connections",
+    "http": "project's client first, else httpx; sockets for raw protocols",
+    "database": "asyncpg or sqlite3 with parameterized SQL, pool connections",
     "security": "no eval/exec, no shell=True, secrets module",
     "errors": "specific exceptions, chain with from, contextlib.suppress",
-    "testing": "pytest fixtures, parametrize, mock",
-    "logging": "structlog, JSON output, no print()",
-    "config": "pydantic-settings, env vars, 12-factor",
-    "cli": "typer over argparse, rich for output",
+    "testing": "pytest fixtures, parametrize, fakes over mocks",
+    "logging": "stdlib logging, lazy formatting, no print()",
+    "config": "env vars into a frozen dataclass, validate at start",
+    "cli": "argparse first, a library when subcommands outgrow it",
     "csv": "csv.DictReader, no pandas for simple tasks",
-    "json": "orjson over json, msgspec for validation",
+    "json": "json first, msgspec in hot paths and for validation",
     "paths": "pathlib over os.path, Path.glob()",
     "strings": "str.join() over +=, f-strings",
-    "collections": "Counter, defaultdict, deque, namedtuple",
+    "collections": "Counter, defaultdict, deque",
     "itertools": "chain, islice, groupby over manual loops",
     "contextlib": "suppress, contextmanager, ExitStack",
     "functools": "lru_cache, partial, reduce",
@@ -345,11 +345,13 @@ SKILL_INSTRUCTIONS: Final[dict[str, str]] = {
     "bisect": "insort, bisect_left over manual search",
     "enum": "Enum, IntEnum, Flag over constants",
     "dataclasses": "@dataclass(slots=True), field()",
-    "abc": "ABC, abstractmethod for interfaces",
+    "abc": "Protocol for interfaces, ABC only to share code",
     "typing_extensions": "TypeAlias, ParamSpec for 3.11+",
     "cpython_patterns": "CPython stdlib patterns",
     "error_handling": "exception hierarchy, chaining, cleanup",
-    "concurrency": "TaskGroup, Semaphore, async generators",
+    "concurrency": "asyncio for waits, threads for blocking, processes for CPU",
+    "design": "SOLID, composition, inject Protocols, no speculative layers",
+    "network": "asyncio streams or socket, framing, timeouts, size limits",
     "api_design": "protocols, singledispatch, overloads",
 }
 

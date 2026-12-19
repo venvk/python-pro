@@ -1,0 +1,23 @@
+# GitHub keeps clone counts for 14 days, so a weekly run adds them up for the README badge.
+# TRAFFIC_TOKEN: a fine-grained token for this repository with "Administration: read".
+name: Update the clones badge
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - if: env.GH_TOKEN != ''
+        run: |
+          bash .github/badges/update.sh
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add .github/badges
+          git diff --cached --quiet || { git commit -m "chore: update the clones badge"; git push; }

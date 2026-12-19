@@ -64,12 +64,12 @@ from contextlib import contextmanager, asynccontextmanager, suppress
 @contextmanager
 def timer(label: str):
     """Measure execution time."""
-    import time
-    start = time.perf_counter()
+    from time import perf_counter
+    start = perf_counter()
     try:
         yield
     finally:
-        elapsed = time.perf_counter() - start
+        elapsed = perf_counter() - start
         print(f"{label}: {elapsed:.3f}s")
 
 @contextmanager
@@ -149,7 +149,7 @@ except* TimeoutError as eg:
 
 ```python
 # REQUIRED: retry with backoff
-import time
+from time import sleep
 from typing import TypeVar
 
 T = TypeVar("T")
@@ -158,7 +158,7 @@ def retry(
     func,
     max_attempts: int = 3,
     backoff: float = 1.0,
-    exceptions: tuple = (Exception,),
+    exceptions: tuple[type[Exception], ...] = (OSError,),
 ) -> T:
     """Retry function with exponential backoff."""
     last_exc = None
@@ -168,7 +168,7 @@ def retry(
         except exceptions as exc:
             last_exc = exc
             if attempt < max_attempts - 1:
-                time.sleep(backoff * (2 ** attempt))
+                sleep(backoff * (2 ** attempt))
     raise last_exc  # type: ignore[misc]
 
 # Usage:
@@ -179,9 +179,9 @@ result = retry(lambda: fetch_data(), max_attempts=3, exceptions=(IOError,))
 
 ```python
 # REQUIRED: log with exc_info for full traceback
-import logging
+from logging import getLogger
 
-log = logging.getLogger(__name__)
+log = getLogger(__name__)
 
 def process_file(path: str) -> None:
     """Process file with proper exception logging."""
@@ -197,10 +197,10 @@ def process_file(path: str) -> None:
 
 ## Banned Anti-patterns
 
-- Bare `except:` → `except Exception:` at minimum
-- `except Exception: pass` → at least log it
-- `raise Exception("msg")` → use specific exception type
-- `try: ... except: ...` → catch specific exceptions
-- Mutable default arguments → `None` + factory
-- Global mutable state → class with `__slots__`
-- `print()` for errors → `logging.exception()`
+- Bare `except:` or `except Exception:`: catch the specific exception
+- `except Exception: pass`: use `suppress(SpecificError)`, or log and re-raise
+- `raise Exception("msg")`: use specific exception type
+- `try: ... except: ...`: catch specific exceptions
+- Mutable default arguments: `None` + factory
+- Global mutable state: class with `__slots__`
+- `print()` for errors: `logging.exception()`

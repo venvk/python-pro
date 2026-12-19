@@ -92,7 +92,7 @@ class PreCommitFixer:
     def fix_all(file_path: str, dry_run: bool = True) -> PreCommitResult:
         """Preview or apply Ruff corrections followed by Black."""
         return PreCommitFixer._apply(
-            file_path, dry_run, [CodeFixer._ruff_cmd(), list(CodeFixer._BLACK)]
+            file_path, dry_run, [CodeFixer._ruff_cmd(file_path), list(CodeFixer._BLACK)]
         )
 
     @staticmethod
@@ -119,14 +119,18 @@ class PreCommitFixer:
                 ["bandit", "-q", "-f", "json", file_path],
                 capture_output=True,
                 text=True,
-                timeout=10,
+                timeout=60,
             )
             if proc.returncode not in (0, 1):
                 result.errors.append(proc.stderr or "Bandit failed")
             else:
                 report = loads(proc.stdout)
                 result.errors.extend(str(item) for item in report.get("errors", []))
-                result.skipped.extend(item["issue_text"] for item in report["results"])
+                result.skipped.extend(
+                    f"line {item['line_number']} [{item['test_id']}] "
+                    f"{item['issue_text']}"
+                    for item in report["results"]
+                )
         except (OSError, ValueError, TimeoutExpired, KeyError) as exc:
             result.errors.append(str(exc))
         return result

@@ -199,7 +199,7 @@ sum_of_squares: int = sum(x ** 2 for x in range(1000000))
 ```
 ## Dataclass Rules
 
-- Mutable default → `field(default_factory=list)`; never a bare `[]` / `{}`.
+- Mutable default: `field(default_factory=list)`; never a bare `[]` / `{}`.
 - `@dataclass(slots=True)` by default; add `frozen=True` for immutables.
 - Use `frozen=True`, never `unsafe_hash=True`, to get a safe `__hash__`.
 - No default-valued field before a non-default one (also across inheritance).

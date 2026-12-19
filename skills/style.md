@@ -124,6 +124,6 @@ class Cache:
 
 ## Imports (grouping)
 
-- Three groups, blank-line separated: stdlib → third-party → local.
+- Three groups, blank-line separated: standard library, third-party, local.
 - No wildcard `from x import *`.
 - `from __future__` first; module dunders (`__all__`) after the docstring, before imports.

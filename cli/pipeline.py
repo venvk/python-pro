@@ -62,7 +62,7 @@ class PipelineResult:
             for c in self.complexity
         ]
         warns += [
-            f"  {self.file}:{d.line}: [{d.rule}] {d.module} -> {d.suggestion}"
+            f"  {self.file}:{d.line}: [{d.rule}] {d.module}: consider {d.suggestion}"
             for d in self.deps
         ]
         ann: list[str] = [
@@ -118,6 +118,7 @@ class DeterministicPipeline:
         lint: list[str] | None = None,
         *,
         fix: bool = True,
+        keep_imports: bool = False,
     ) -> PipelineResult:
         """Optionally auto-fix, then lint/validate/annotate; return the residue."""
         cacheable = fix and lint is None and SemanticCache.enabled()
@@ -135,7 +136,9 @@ class DeterministicPipeline:
                 issues=list(PythonProValidator.validate(path).issues),
             )
         outcome: FixOutcome = (
-            await CodeFixer.auto_fix(file_path) if fix else FixOutcome()
+            await CodeFixer.auto_fix(file_path, keep_imports=keep_imports)
+            if fix
+            else FixOutcome()
         )
         digest = SemanticCache.ast_hash(file_path) if cacheable else ""
 

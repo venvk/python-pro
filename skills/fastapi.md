@@ -14,7 +14,7 @@ Production rules for FastAPI services under the python-pro standard.
 ## Structure
 - One `APIRouter(prefix="/x", tags=["x"])` per resource; mount routers on the app.
 - Shared logic (db session, current user, pagination) goes through `Depends(...)`.
-- Keep handlers thin: parse → call a service/use-case → return. Business logic lives elsewhere.
+- Keep handlers thin: parse, call a service, return. Business logic lives elsewhere.
 
 ```python
 # good

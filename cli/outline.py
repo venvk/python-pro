@@ -5,25 +5,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from cli.constants import IGNORED_DIRS as _SKIP_DIRS
-from cli.type_analyzer import FileAnalysis, TypeAnalyzer
+from cli.constants import is_ignored
+from cli.type_analyzer import FileAnalysis, TypeAnalyzer, format_signature
 
 
 class Outline:
     """Renders signature-only outlines so structure is readable without full files."""
 
     __slots__: tuple[str, ...] = ()
-
-    @staticmethod
-    def _params(args: list[tuple[str, str]]) -> str:
-        """Render a parameter list, dropping self and cls."""
-        parts: list[str] = []
-        pair: tuple[str, str]
-        for pair in args:
-            if pair[0] in ("self", "cls"):
-                continue
-            parts.append(f"{pair[0]}: {pair[1]}")
-        return ", ".join(parts)
 
     @classmethod
     def _render(cls, analysis: FileAnalysis) -> str:
@@ -34,15 +23,10 @@ class Outline:
             lines.append(f"  class {klass.name}  (L{klass.line})")
             method: object
             for method in klass.methods:
-                lines.append(
-                    f"    {method.name}({cls._params(method.args)})"
-                    f" -> {method.return_type}",
-                )
+                lines.append(f"    {format_signature(method)}  (L{method.line})")
         func: object
         for func in analysis.functions:
-            lines.append(
-                f"  def {func.name}({cls._params(func.args)}) -> {func.return_type}",
-            )
+            lines.append(f"  def {format_signature(func)}  (L{func.line})")
         if not analysis.classes and not analysis.functions:
             lines.append("  (no top-level functions or classes)")
         return "\n".join(lines)
@@ -58,9 +42,7 @@ class Outline:
         """Return outlines for every .py file under a directory."""
         root: Path = Path(dir_path)
         files: list[Path] = sorted(
-            p
-            for p in root.rglob("*.py")
-            if not any(part in _SKIP_DIRS for part in p.parts)
+            p for p in root.rglob("*.py") if not is_ignored(p, root)
         )
         if not files:
             return f"{dir_path}: no Python files found"

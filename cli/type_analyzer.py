@@ -8,7 +8,6 @@ from ast import (
     Assign,
     AsyncFunctionDef,
     Attribute,
-    BinOp,
     Call,
     ClassDef,
     Constant,
@@ -20,19 +19,19 @@ from ast import (
     Module,
     Name,
     Set,
-    Subscript,
     Tuple,
     dump,
     expr,
     get_docstring,
     iter_child_nodes,
     parse,
+    unparse,
 )
 from dataclasses import dataclass, field
 from pathlib import Path
 from sys import argv, exit
 
-from cli.constants import IGNORED_DIRS
+from cli.constants import is_ignored
 
 
 @dataclass(slots=True)
@@ -91,7 +90,7 @@ class TypeAnalyzer:
         analysis: FileAnalysis = FileAnalysis(file=str(path))
 
         try:
-            content: str = path.read_text()
+            content: str = path.read_text(encoding="utf-8")
             tree: Module = parse(content)
         except (SyntaxError, UnicodeDecodeError):
             return analysis
@@ -147,10 +146,16 @@ class TypeAnalyzer:
         """Analyze a function node."""
         args: list[tuple[str, str]] = []
 
-        for arg in node.args.args:
-            arg_name: str = arg.arg
-            arg_type: str = TypeAnalyzer._get_type_annotation(arg.annotation)
-            args.append((arg_name, arg_type))
+        for arg in (*node.args.posonlyargs, *node.args.args):
+            args.append((arg.arg, TypeAnalyzer._get_type_annotation(arg.annotation)))
+        for star, variadic in (("*", node.args.vararg), ("**", node.args.kwarg)):
+            if variadic is not None:
+                kind: str = TypeAnalyzer._get_type_annotation(variadic.annotation)
+                args.append((f"{star}{variadic.arg}", kind))
+            if star == "*":
+                for arg in node.args.kwonlyargs:
+                    kind = TypeAnalyzer._get_type_annotation(arg.annotation)
+                    args.append((arg.arg, kind))
 
         return_type: str = TypeAnalyzer._get_type_annotation(node.returns)
 
@@ -184,37 +189,14 @@ class TypeAnalyzer:
 
     @staticmethod
     def _get_type_annotation(annotation: expr | None) -> str:
-        """Get type annotation as string."""
+        """Render an annotation as source text, or '' when it is missing."""
         match annotation:
             case None:
                 return ""
-            case Name():
-                return annotation.id
-            case Constant():
-                return str(annotation.value)
-            case Subscript():
-                base: str = TypeAnalyzer._get_type_annotation(annotation.value)
-                inner: str = TypeAnalyzer._get_type_annotation(annotation.slice)
-                return f"{base}[{inner}]"
-            case BinOp():
-                left: str = TypeAnalyzer._get_type_annotation(annotation.left)
-                right: str = TypeAnalyzer._get_type_annotation(annotation.right)
-                return f"{left} | {right}"
-            case Attribute():
-                obj: str = TypeAnalyzer._get_type_annotation(annotation.value)
-                return f"{obj}.{annotation.attr}"
-            case List():
-                items: list[str] = [
-                    TypeAnalyzer._get_type_annotation(elt) for elt in annotation.elts
-                ]
-                return f"[{', '.join(items)}]"
-            case Tuple():
-                parts: list[str] = [
-                    TypeAnalyzer._get_type_annotation(elt) for elt in annotation.elts
-                ]
-                return f"({', '.join(parts)})"
+            case Constant(value=str() as text):
+                return text
             case _:
-                return "object"
+                return unparse(annotation)
 
     @staticmethod
     def _constant_type(value: object) -> str:
@@ -265,32 +247,38 @@ def analyze_directory(dir_path: Path) -> list[FileAnalysis]:
     """Analyze all Python files in a directory."""
     analyses: list[FileAnalysis] = []
     for f in sorted(dir_path.rglob("*.py")):
-        if any(part in IGNORED_DIRS for part in f.parts):
+        if is_ignored(f, dir_path):
             continue
         analysis: FileAnalysis = TypeAnalyzer.analyze(f)
         analyses.append(analysis)
     return analyses
 
 
+def format_signature(func_info: FunctionInfo) -> str:
+    """Render a signature, leaving out types the source does not state."""
+    params: str = ", ".join(
+        f"{name}: {hint}" if hint else name
+        for name, hint in func_info.args
+        if name not in {"self", "cls"}
+    )
+    returns: str = f" -> {func_info.return_type}" if func_info.return_type else ""
+    return f"{func_info.name}({params}){returns}"
+
+
 def generate_docstring(func_info: FunctionInfo) -> str:
-    """Generate a docstring for a function."""
-    parts: list[str] = []
-
-    if func_info.args:
-        args_str: str = ", ".join(
-            [
-                f"{name}: {type_hint}"
-                for name, type_hint in func_info.args
-                if name != "self" and name != "cls"
-            ]
-        )
-        if args_str:
-            parts.append(f"Args: {args_str}")
-
-    if func_info.return_type and func_info.return_type != "None":
-        parts.append(f"Returns: {func_info.return_type}")
-
-    return "\n".join(parts) if parts else ""
+    """Draft a Google-style docstring body for a function without one."""
+    summary: str = func_info.name.strip("_").replace("_", " ").capitalize()
+    blocks: list[str] = [f"{summary}."]
+    params: list[str] = [
+        f"    {name}: TODO" + (f" ({hint})" if hint else "")
+        for name, hint in func_info.args
+        if name not in {"self", "cls"}
+    ]
+    if params:
+        blocks.append("\n".join(["Args:", *params]))
+    if func_info.return_type not in {"", "None"}:
+        blocks.append(f"Returns:\n    TODO ({func_info.return_type})")
+    return "\n\n".join(blocks)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,39 @@
 
 from __future__ import annotations
 
-import ast
+from ast import (
+    AST,
+    AnnAssign,
+    Assert,
+    Assign,
+    AsyncFor,
+    AsyncFunctionDef,
+    AsyncWith,
+    Attribute,
+    BoolOp,
+    Call,
+    ClassDef,
+    Constant,
+    ExceptHandler,
+    Expr,
+    For,
+    FunctionDef,
+    If,
+    Import,
+    ImportFrom,
+    Module,
+    Name,
+    Try,
+    While,
+    With,
+    arg,
+    arguments,
+    expr,
+    get_docstring,
+    iter_child_nodes,
+    parse,
+    walk,
+)
 from pathlib import Path
 from typing import Final
 
@@ -263,20 +295,20 @@ class PerformanceAnalyzer:
         return _IMPORT_WEIGHTS.get(top, 200_000)  # default 200KB for unknown
 
     @staticmethod
-    def _count_nested_depth(node: ast.AST, depth: int = 0) -> int:
+    def _count_nested_depth(node: AST, depth: int = 0) -> int:
         """Find maximum nesting depth."""
         max_depth: int = depth
-        for child in ast.iter_child_nodes(node):
+        for child in iter_child_nodes(node):
             if isinstance(
                 child,
                 (
-                    ast.If,
-                    ast.For,
-                    ast.While,
-                    ast.With,
-                    ast.Try,
-                    ast.AsyncFor,
-                    ast.AsyncWith,
+                    If,
+                    For,
+                    While,
+                    With,
+                    Try,
+                    AsyncFor,
+                    AsyncWith,
                 ),
             ):
                 child_depth: int = PerformanceAnalyzer._count_nested_depth(
@@ -292,46 +324,46 @@ class PerformanceAnalyzer:
         return max_depth
 
     @staticmethod
-    def _estimate_complexity(node: ast.AST) -> int:
+    def _estimate_complexity(node: AST) -> int:
         """Rough cyclomatic complexity from AST (branches + loops)."""
         cc: int = 1
-        for child in ast.walk(node):
-            if isinstance(child, (ast.If, ast.ExceptHandler)):
+        for child in walk(node):
+            if isinstance(child, (If, ExceptHandler)):
                 cc += 1
-            elif isinstance(child, (ast.For, ast.While, ast.AsyncFor)):
+            elif isinstance(child, (For, While, AsyncFor)):
                 cc += 2
-            elif isinstance(child, ast.BoolOp):
+            elif isinstance(child, BoolOp):
                 cc += len(child.values) - 1
-            elif isinstance(child, ast.Assert):
+            elif isinstance(child, Assert):
                 cc += 1
         return cc
 
     @staticmethod
     def _analyze_function(
-        node: ast.FunctionDef | ast.AsyncFunctionDef,
+        node: FunctionDef | AsyncFunctionDef,
     ) -> FunctionWeight:
         """Analyze a single function."""
-        args: ast.arguments = node.args
-        all_args: list[ast.arg] = args.posonlyargs + args.args + args.kwonlyargs
+        args: arguments = node.args
+        all_args: list[arg] = args.posonlyargs + args.args + args.kwonlyargs
         args_count: int = len(all_args)
 
         decorators: list[str] = []
         for dec in node.decorator_list:
-            if isinstance(dec, ast.Name):
+            if isinstance(dec, Name):
                 decorators.append(dec.id)
-            elif isinstance(dec, ast.Attribute):
+            elif isinstance(dec, Attribute):
                 decorators.append(dec.attr)
-            elif isinstance(dec, ast.Call):
-                if isinstance(dec.func, ast.Name):
+            elif isinstance(dec, Call):
+                if isinstance(dec.func, Name):
                     decorators.append(dec.func.id)
-                elif isinstance(dec.func, ast.Attribute):
+                elif isinstance(dec.func, Attribute):
                     decorators.append(dec.func.attr)
 
         body_lines: int = (node.end_lineno or node.lineno) - node.lineno + 1
         nested: int = PerformanceAnalyzer._count_nested_depth(node)
         cc: int = PerformanceAnalyzer._estimate_complexity(node)
 
-        docstring: bool = bool(ast.get_docstring(node))
+        docstring: bool = bool(get_docstring(node))
 
         # Check annotations completeness.
         has_return: bool = node.returns is not None
@@ -343,9 +375,7 @@ class PerformanceAnalyzer:
         weight += args_count * 8  # each arg ~8 bytes reference
         if docstring:
             doc_node = node.body[0] if node.body else None
-            if isinstance(doc_node, ast.Expr) and isinstance(
-                doc_node.value, ast.Constant
-            ):
+            if isinstance(doc_node, Expr) and isinstance(doc_node.value, Constant):
                 weight += len(str(doc_node.value.value))
 
         return FunctionWeight(
@@ -363,17 +393,17 @@ class PerformanceAnalyzer:
         )
 
     @staticmethod
-    def _is_dataclass_decorator(decorator: ast.expr) -> bool:
+    def _is_dataclass_decorator(decorator: expr) -> bool:
         """True if a decorator is `dataclass` or `dataclass(...)`."""
-        target = decorator.func if isinstance(decorator, ast.Call) else decorator
-        if isinstance(target, ast.Name):
+        target = decorator.func if isinstance(decorator, Call) else decorator
+        if isinstance(target, Name):
             return target.id == "dataclass"
-        if isinstance(target, ast.Attribute):
+        if isinstance(target, Attribute):
             return target.attr == "dataclass"
         return False
 
     @staticmethod
-    def _analyze_class(node: ast.ClassDef) -> ClassWeight:
+    def _analyze_class(node: ClassDef) -> ClassWeight:
         """Analyze a single class."""
         methods: list[FunctionWeight] = []
         # A @dataclass(slots=True) generates __slots__ itself, so treat any
@@ -384,26 +414,26 @@ class PerformanceAnalyzer:
         has_init: bool = False
 
         for item in node.body:
-            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if isinstance(item, (FunctionDef, AsyncFunctionDef)):
                 methods.append(PerformanceAnalyzer._analyze_function(item))
                 if item.name == "__init__":
                     has_init = True
-            elif isinstance(item, ast.Assign):
+            elif isinstance(item, Assign):
                 for target in item.targets:
-                    if isinstance(target, ast.Name) and target.id == "__slots__":
+                    if isinstance(target, Name) and target.id == "__slots__":
                         has_slots = True
             elif (
-                isinstance(item, ast.AnnAssign)
-                and isinstance(item.target, ast.Name)
+                isinstance(item, AnnAssign)
+                and isinstance(item.target, Name)
                 and item.target.id == "__slots__"
             ):
                 has_slots = True
 
         bases: list[str] = []
         for base in node.bases:
-            if isinstance(base, ast.Name):
+            if isinstance(base, Name):
                 bases.append(base.id)
-            elif isinstance(base, ast.Attribute):
+            elif isinstance(base, Attribute):
                 bases.append(base.attr)
 
         # Enums, pydantic and ORM base classes are not meaningfully slottable;
@@ -437,12 +467,12 @@ class PerformanceAnalyzer:
         lines: int = source.count("\n") + 1
         size_bytes: int = path.stat().st_size
 
-        tree: ast.Module = ast.parse(source, filename=file_path)
+        tree: Module = parse(source, filename=file_path)
 
         # Imports.
         imports: list[ImportWeight] = []
-        for node in ast.iter_child_nodes(tree):
-            if isinstance(node, ast.Import):
+        for node in iter_child_nodes(tree):
+            if isinstance(node, Import):
                 for alias in node.names:
                     mod: str = alias.name
                     alias_name: str = alias.asname or alias.name
@@ -458,7 +488,7 @@ class PerformanceAnalyzer:
                             line=node.lineno,
                         )
                     )
-            elif isinstance(node, ast.ImportFrom):
+            elif isinstance(node, ImportFrom):
                 mod = node.module or ""
                 for alias in node.names:
                     full_mod: str = f"{mod}.{alias.name}" if mod else alias.name
@@ -481,12 +511,12 @@ class PerformanceAnalyzer:
         classes: list[ClassWeight] = []
         global_vars: int = 0
 
-        for node in ast.iter_child_nodes(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        for node in iter_child_nodes(tree):
+            if isinstance(node, (FunctionDef, AsyncFunctionDef)):
                 functions.append(PerformanceAnalyzer._analyze_function(node))
-            elif isinstance(node, ast.ClassDef):
+            elif isinstance(node, ClassDef):
                 classes.append(PerformanceAnalyzer._analyze_class(node))
-            elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            elif isinstance(node, (Assign, AnnAssign)):
                 global_vars += 1
 
         # Global nesting depth.

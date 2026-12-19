@@ -10,6 +10,7 @@ from sys import path as _sys_path
 _ROOT: Path = Path(__file__).resolve().parent.parent
 _sys_path.insert(0, str(_ROOT))
 
+from json import loads  # noqa: E402
 from tempfile import NamedTemporaryFile  # noqa: E402
 
 from lsprotocol.types import (  # noqa: E402
@@ -29,7 +30,10 @@ from pygls.lsp.server import LanguageServer  # noqa: E402
 
 from cli.validator import PythonProValidator, ValidationReport  # noqa: E402
 
-server: LanguageServer = LanguageServer("python-pro-lsp", "0.4.0")
+_VERSION: str = loads(
+    (_ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
+)["version"]
+server: LanguageServer = LanguageServer("python-pro-lsp", _VERSION)
 
 
 def _line_range(source: str, line_1based: int) -> Range:

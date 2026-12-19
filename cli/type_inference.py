@@ -3,7 +3,23 @@
 
 from __future__ import annotations
 
-import ast
+from ast import (
+    Assign,
+    AsyncFunctionDef,
+    Attribute,
+    Call,
+    Constant,
+    Dict,
+    FunctionDef,
+    List,
+    Name,
+    Return,
+    Set,
+    Tuple,
+    expr,
+    parse,
+    walk,
+)
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Final
@@ -77,16 +93,16 @@ class TypeInferencer:
     __slots__: tuple[str, ...] = ()
 
     @staticmethod
-    def infer_from_assignment(node: ast.Assign) -> TypeHint | None:
+    def infer_from_assignment(node: Assign) -> TypeHint | None:
         """Infer type from assignment pattern."""
-        if not isinstance(node.targets[0], ast.Name):
+        if not isinstance(node.targets[0], Name):
             return None
 
         name = node.targets[0].id
         value = node.value
 
         # Direct constant.
-        if isinstance(value, ast.Constant):
+        if isinstance(value, Constant):
             const_type = type(value.value).__name__
             return TypeHint(
                 name=name,
@@ -96,7 +112,7 @@ class TypeInferencer:
             )
 
         # List literal.
-        if isinstance(value, ast.List):
+        if isinstance(value, List):
             if value.elts:
                 inner = TypeInferencer._infer_expr_type(value.elts[0])
                 return TypeHint(
@@ -110,23 +126,23 @@ class TypeInferencer:
             )
 
         # Dict literal.
-        if isinstance(value, ast.Dict):
+        if isinstance(value, Dict):
             return TypeHint(
                 name=name, inferred_type="dict", confidence=0.9, source="assignment"
             )
 
         # Set literal.
-        if isinstance(value, ast.Set):
+        if isinstance(value, Set):
             return TypeHint(
                 name=name, inferred_type="set", confidence=0.9, source="assignment"
             )
 
         # Call expression.
-        if isinstance(value, ast.Call):
+        if isinstance(value, Call):
             return TypeInferencer._infer_from_call(name, value)
 
         # Name reference.
-        if isinstance(value, ast.Name):
+        if isinstance(value, Name):
             return TypeHint(
                 name=name,
                 inferred_type=f"SameType as {value.id}",
@@ -137,9 +153,9 @@ class TypeInferencer:
         return None
 
     @staticmethod
-    def _infer_from_call(name: str, call: ast.Call) -> TypeHint:
+    def _infer_from_call(name: str, call: Call) -> TypeHint:
         """Infer type from function call."""
-        if isinstance(call.func, ast.Name):
+        if isinstance(call.func, Name):
             func_name = call.func.id
             if func_name in _TYPE_MAP:
                 return TypeHint(
@@ -148,7 +164,7 @@ class TypeInferencer:
                     confidence=0.8,
                     source="call",
                 )
-        if isinstance(call.func, ast.Attribute):
+        if isinstance(call.func, Attribute):
             method = call.func.attr
             if method in ("append", "extend", "insert"):
                 return TypeHint(
@@ -197,26 +213,26 @@ class TypeInferencer:
         )
 
     @staticmethod
-    def _infer_expr_type(node: ast.expr) -> str:
+    def _infer_expr_type(node: expr) -> str:
         """Infer type of an expression node."""
-        if isinstance(node, ast.Constant):
+        if isinstance(node, Constant):
             return type(node.value).__name__
-        if isinstance(node, ast.List):
+        if isinstance(node, List):
             return "list"
-        if isinstance(node, ast.Dict):
+        if isinstance(node, Dict):
             return "dict"
-        if isinstance(node, ast.Set):
+        if isinstance(node, Set):
             return "set"
-        if isinstance(node, ast.Tuple):
+        if isinstance(node, Tuple):
             return "tuple"
-        if isinstance(node, ast.Name):
+        if isinstance(node, Name):
             return node.id
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+        if isinstance(node, Call) and isinstance(node.func, Name):
             return _TYPE_MAP.get(node.func.id, "object")
         return "object"
 
     @staticmethod
-    def infer_from_return(node: ast.Return) -> TypeHint | None:
+    def infer_from_return(node: Return) -> TypeHint | None:
         """Infer return type from return statement."""
         if node.value is None:
             return TypeHint(
@@ -235,27 +251,27 @@ class TypeInferencer:
         """Analyze file and infer types."""
         try:
             source = Path(file_path).read_text(encoding="utf-8", errors="replace")
-            tree = ast.parse(source, filename=file_path)
+            tree = parse(source, filename=file_path)
         except (OSError, SyntaxError):
             return InferenceResult(file=file_path)
 
         result = InferenceResult(file=file_path)
 
-        for node in ast.walk(tree):
+        for node in walk(tree):
             # Variable assignments.
-            if isinstance(node, ast.Assign):
+            if isinstance(node, Assign):
                 hint = TypeInferencer.infer_from_assignment(node)
                 if hint:
                     result.variables.append(hint)
 
             # Function definitions.
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if isinstance(node, (FunctionDef, AsyncFunctionDef)):
                 # Check if return annotation exists.
                 has_return_annotation = node.returns is not None
 
                 # Infer from returns.
-                for child in ast.walk(node):
-                    if isinstance(child, ast.Return):
+                for child in walk(node):
+                    if isinstance(child, Return):
                         hint = TypeInferencer.infer_from_return(child)
                         if hint and not has_return_annotation:
                             result.functions.append(

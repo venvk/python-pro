@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import ClassVar, Final
 
 from cli.codemods import Codemods
+from cli.linters import ruff_config_args
 from cli.process import communicate
 
 # Broad, auto-fixable rule families layered ON TOP of the project's own ruff
@@ -48,7 +49,7 @@ class CodeFixer:
         return environ.get("PYTHON_PRO_UNSAFE_FIXES") == "1"
 
     @staticmethod
-    def _ruff_cmd() -> list[str]:
+    def _ruff_cmd(file_path: str = "", *, keep_imports: bool = False) -> list[str]:
         """Build the ruff --fix command with the broad extend-select profile."""
         cmd: list[str] = [
             "ruff",
@@ -61,7 +62,9 @@ class CodeFixer:
             cmd.insert(3, "--unsafe-fixes")
         else:
             cmd.insert(3, "--no-unsafe-fixes")
-        return cmd
+        if keep_imports:
+            cmd.append("--unfixable=F401")
+        return cmd + (ruff_config_args(file_path) if file_path else [])
 
     @staticmethod
     async def _run(cmd: list[str], file_path: str) -> bool:
@@ -80,18 +83,22 @@ class CodeFixer:
             return False
 
     @staticmethod
-    async def auto_fix(file_path: str) -> FixOutcome:
-        """Codemods → ruff --fix (broad) → black. Report what changed."""
+    async def auto_fix(file_path: str, *, keep_imports: bool = False) -> FixOutcome:
+        """Run codemods, ruff --fix (broad), black, then codemods once more.
+
+        An agent often adds an import in one edit and its first use in the next, so
+        the edit hook sets keep_imports: unused imports are reported, not removed.
+        """
         path: Path = Path(file_path)
         try:
-            before: str = path.read_text()
+            before: str = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return FixOutcome()
 
         outcome: FixOutcome = FixOutcome()
         outcome.codemods = Codemods.apply(path)
         outcome.stages["ruff"] = await CodeFixer._run(
-            CodeFixer._ruff_cmd(),
+            CodeFixer._ruff_cmd(file_path, keep_imports=keep_imports),
             file_path,
         )
         outcome.stages["black"] = await CodeFixer._run(
@@ -104,7 +111,7 @@ class CodeFixer:
         outcome.codemods = list(dict.fromkeys(outcome.codemods + post))
 
         try:
-            after: str = path.read_text()
+            after: str = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             after = before
         outcome.changed = after != before

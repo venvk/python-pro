@@ -132,7 +132,7 @@ class CLI:
             return 2
 
         try:
-            compile(Path(file_path).read_text(), file_path, "exec")
+            compile(Path(file_path).read_text(encoding="utf-8"), file_path, "exec")
             print(f"{file_path}: syntax OK")
             return 0
         except (OSError, UnicodeError) as exc:

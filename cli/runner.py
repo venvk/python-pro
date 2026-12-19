@@ -5,20 +5,43 @@ from __future__ import annotations
 
 from asyncio import create_subprocess_exec
 from asyncio.subprocess import PIPE, Process
+from os import environ, pathsep
 from pathlib import Path
+from shutil import which
 from sys import executable
 from typing import Final
 
+from cli.constants import project_root
+
 _TAIL_LINES: Final[int] = 25
-_ROOT: Final[Path] = Path(__file__).resolve().parent.parent
-_VENV_PYTHON: Final[Path] = _ROOT / ".venv" / "bin" / "python3"
+_VENVS: Final[tuple[str, ...]] = (".venv", "venv")
 
 
-def _find_python() -> str:
-    """Return venv python if available, else system python."""
-    if _VENV_PYTHON.is_file():
-        return str(_VENV_PYTHON)
-    return executable
+def _find_python(root: Path) -> str:
+    """Return the interpreter that has the project's own dependencies."""
+    candidates: list[Path] = [root / name / "bin" / "python" for name in _VENVS]
+    active: str = environ.get("VIRTUAL_ENV", "")
+    if active:
+        candidates.append(Path(active) / "bin" / "python")
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return which("python3", path=_path_without_plugin()) or executable
+
+
+def _path_without_plugin() -> str:
+    """Drop the plugin's environment from PATH: it has no project packages."""
+    own: str = str(Path(executable).parent)
+    entries: list[str] = environ.get("PATH", "").split(pathsep)
+    return pathsep.join(entry for entry in entries if entry != own)
+
+
+def _project_env() -> dict[str, str]:
+    """Copy the environment without the plugin's packages on the import path."""
+    own: str = str(Path(__file__).resolve().parent.parent)
+    paths: list[str] = environ.get("PYTHONPATH", "").split(pathsep)
+    kept: str = pathsep.join(path for path in paths if path and path != own)
+    return {**environ, "PYTHONPATH": kept}
 
 
 class TestRunner:
@@ -27,29 +50,24 @@ class TestRunner:
     __slots__: tuple[str, ...] = ()
 
     @staticmethod
-    def _workdir(target: Path) -> Path:
-        """Pick a sensible working directory for the run."""
-        return target if target.is_dir() else target.parent
-
-    @staticmethod
     async def run(target: str, expression: str | None = None) -> str:
         """Run pytest on target (optional -k expression); return summary text."""
         path: Path = Path(target).resolve()
         if not path.exists():
             return f"{target}: path not found"
 
-        python: str = _find_python()
+        root: Path = project_root(path)
         args: list[str] = ["-m", "pytest", "-q", "--no-header", str(path)]
         if expression:
             args.extend(["-k", expression])
 
-        workdir: str = str(path.parent) if path.is_dir() else str(_ROOT)
         proc: Process = await create_subprocess_exec(
-            python,
+            _find_python(root),
             *args,
             stdout=PIPE,
             stderr=PIPE,
-            cwd=workdir,
+            cwd=root,
+            env=_project_env(),
         )
         out: bytes
         err: bytes

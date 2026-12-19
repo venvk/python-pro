@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-import ast
+from ast import parse
 from pathlib import Path
 from sys import path as _sys_path
 
@@ -50,7 +50,7 @@ def main() -> None:
         # Read and parse once.
         try:
             source = Path(f).read_text(encoding="utf-8")
-            tree = ast.parse(source)
+            tree = parse(source)
         except (SyntaxError, OSError, UnicodeError) as exc:
             print(f"{f}: {exc}")
             total_errors += 1
@@ -97,7 +97,7 @@ def main() -> None:
             for dep in deps:
                 print(
                     f"  📦 Line {dep.line}: [{dep.rule}] "
-                    f"{dep.module} → {dep.suggestion}"
+                    f"{dep.module}: consider {dep.suggestion}"
                 )
                 total_warnings += 1
 

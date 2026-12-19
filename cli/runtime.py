@@ -3,7 +3,27 @@
 
 from __future__ import annotations
 
-import ast
+from ast import (
+    Add,
+    AsyncFunctionDef,
+    AugAssign,
+    Call,
+    Constant,
+    Dict,
+    ExceptHandler,
+    For,
+    FunctionDef,
+    JoinedStr,
+    List,
+    Module,
+    Name,
+    Set,
+    Tuple,
+    While,
+    iter_child_nodes,
+    parse,
+    walk,
+)
 from dataclasses import asdict, dataclass
 from json import dumps, loads
 from logging import Logger, getLogger
@@ -316,7 +336,7 @@ class RuntimeExecutor:
                 )
 
             # Check for common issues in AST.
-            tree: ast.Module = ast.parse(source, filename=file_path)
+            tree: Module = parse(source, filename=file_path)
             ast_warnings: list[RuntimeWarning_] = RuntimeExecutor._check_ast(
                 tree,
                 file_path,
@@ -432,12 +452,12 @@ class RuntimeExecutor:
         }
 
         try:
-            tree = ast.parse(code)
+            tree = parse(code)
             # Find the function.
-            func_node: ast.FunctionDef | ast.AsyncFunctionDef | None = None
-            for node in ast.iter_child_nodes(tree):
+            func_node: FunctionDef | AsyncFunctionDef | None = None
+            for node in iter_child_nodes(tree):
                 if (
-                    isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    isinstance(node, (FunctionDef, AsyncFunctionDef))
                     and node.name == function_name
                 ):
                     func_node = node
@@ -492,16 +512,16 @@ class RuntimeExecutor:
 
     @staticmethod
     def _check_ast(
-        tree: ast.Module,
+        tree: Module,
         file_path: str,
         source: str,
     ) -> list[RuntimeWarning_]:
         """Check AST for common issues."""
         warnings: list[RuntimeWarning_] = []
 
-        for node in ast.walk(tree):
+        for node in walk(tree):
             # Bare except.
-            if isinstance(node, ast.ExceptHandler) and node.type is None:
+            if isinstance(node, ExceptHandler) and node.type is None:
                 warnings.append(
                     RuntimeWarning_(
                         file=file_path,
@@ -512,9 +532,9 @@ class RuntimeExecutor:
                 )
 
             # Mutable default argument.
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if isinstance(node, (FunctionDef, AsyncFunctionDef)):
                 for default in node.args.defaults + node.args.kw_defaults:
-                    if default and isinstance(default, (ast.List, ast.Dict, ast.Set)):
+                    if default and isinstance(default, (List, Dict, Set)):
                         warnings.append(
                             RuntimeWarning_(
                                 file=file_path,
@@ -526,13 +546,13 @@ class RuntimeExecutor:
 
             # isinstance with more than 3 types.
             if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Name)
+                isinstance(node, Call)
+                and isinstance(node.func, Name)
                 and node.func.id == "isinstance"
                 and len(node.args) > 1
             ):
                 second = node.args[1]
-                if isinstance(second, ast.Tuple) and len(second.elts) > 3:
+                if isinstance(second, Tuple) and len(second.elts) > 3:
                     warnings.append(
                         RuntimeWarning_(
                             file=file_path,
@@ -543,12 +563,12 @@ class RuntimeExecutor:
                     )
 
             # String concatenation in loop.
-            if isinstance(node, (ast.For, ast.While)):
-                for child in ast.walk(node):
+            if isinstance(node, (For, While)):
+                for child in walk(node):
                     if (
-                        isinstance(child, ast.AugAssign)
-                        and isinstance(child.op, ast.Add)
-                        and isinstance(child.value, (ast.Constant, ast.JoinedStr))
+                        isinstance(child, AugAssign)
+                        and isinstance(child.op, Add)
+                        and isinstance(child.value, (Constant, JoinedStr))
                     ):
                         warnings.append(
                             RuntimeWarning_(
@@ -617,7 +637,7 @@ class FileRunner:
             return (
                 f"[SYNTAX ERROR] {file_path}:{line}:{exc.offset or 0}\n"
                 f"  {exc.msg}\n"
-                f"  → {source_line}"
+                f"  > {source_line}"
             )
 
 

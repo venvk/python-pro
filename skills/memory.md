@@ -123,7 +123,7 @@ result = buffer.getvalue()
 
 ```python
 # REQUIRED: right structure for memory efficiency
-# Array of structs → list of dataclass
+# Array of structs to list of dataclass
 # BAD — dict overhead per item
 users = [{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}]
 
@@ -160,7 +160,7 @@ data.extend(b" world")  # modifies in place
 from cli.profiler import timed, track_memory, format_bytes
 
 @track_memory("data_processor")
-def process_large_dataset(data: bytes) -> dict:
+def process_large_dataset(data: bytes) -> dict[str, object]:
     """Process large dataset — tracks memory allocation."""
     result = {}
     for chunk in chunked(data, 1024):
@@ -170,7 +170,7 @@ def process_large_dataset(data: bytes) -> dict:
 # Check memory:
 from cli.profiler import get_memory_stats
 stats = get_memory_stats("data_processor")
-print(stats[0])  # → current=12.3MB, peak=45.6MB, allocs=7
+print(stats[0])  # current=12.3MB, peak=45.6MB, allocs=7
 
 # REQUIRED: estimate object weight
 from cli.profiler import object_weight, deep_weight
@@ -248,24 +248,24 @@ class DatabaseConnection:
 
 ```python
 # REQUIRED: check memory usage in production
-import tracemalloc
+from tracemalloc import get_traced_memory, start, stop, take_snapshot
 
 def monitor_memory():
     """Snapshot memory usage."""
-    tracemalloc.start()
+    start()
     # ... do work ...
-    current, peak = tracemalloc.get_traced_memory()
+    current, peak = get_traced_memory()
     print(f"Current: {current / 1024 / 1024:.1f}MB")
     print(f"Peak: {peak / 1024 / 1024:.1f}MB")
-    tracemalloc.stop()
+    stop()
 
 # REQUIRED: compare snapshots
 def find_memory_leak():
     """Find what's using memory."""
-    tracemalloc.start()
-    snapshot1 = tracemalloc.take_snapshot()
+    start()
+    snapshot1 = take_snapshot()
     # ... run code ...
-    snapshot2 = tracemalloc.take_snapshot()
+    snapshot2 = take_snapshot()
     stats = snapshot2.compare_to(snapshot1, "lineno")
     for stat in stats[:10]:
         print(stat)
@@ -274,12 +274,12 @@ def find_memory_leak():
 ## Banned Memory Anti-patterns
 
 - Classes without `__slots__`
-- `import module` → `from module import name` (loads entire module)
-- List comprehension for filtering → generator expression
-- String concatenation in loops → `"".join()`
-- Mutable default arguments → `None` + factory
-- `isinstance(x, (A, B, C))` → `match/case` for 3+ branches
-- Global mutable state → class with `__slots__`
-- `print()` for logging → `logging.getLogger()`
-- Hardcoded paths → `Path(__file__).parent / "data"`
-- `import *` → explicit `from x import y`
+- `import module`: `from module import name` (loads entire module)
+- List comprehension for filtering: generator expression
+- String concatenation in loops: `"".join()`
+- Mutable default arguments: `None` + factory
+- `isinstance(x, (A, B, C))`: `match/case` for 3+ branches
+- Global mutable state: class with `__slots__`
+- `print()` for logging: `logging.getLogger()`
+- Hardcoded paths: `Path(__file__).parent / "data"`
+- `import *`: explicit `from x import y`

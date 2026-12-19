@@ -1,6 +1,6 @@
 {
   "name": "python-pro-dev",
-  "description": "Local development marketplace hosting the python-pro plugin.",
+  "description": "Python Pro: senior-level Python standards for Claude Code.",
   "owner": {
     "name": "Kigrok",
     "url": "https://github.com/venvk"
@@ -9,7 +9,7 @@
     {
       "name": "python-pro",
       "source": "./",
-      "description": "Production Python 3.11+ standard: 8-linter pipeline, AST rule validator, lint-on-edit hook, skill auto-detection, and an MCP server."
+      "description": "Fixes and checks every Python edit locally: strict typing, SOLID design, safe concurrency, security and lean dependencies."
     }
   ]
 }

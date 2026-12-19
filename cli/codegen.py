@@ -28,29 +28,15 @@ class TemplateEngine:
     @staticmethod
     def module(name: str, docstring: str = "") -> GeneratedCode:
         """Generate a conformant Python module."""
-        doc = (
-            f'"""{docstring or f"{name} module."}"""'
-            if docstring
-            else f'"""{name} module."""'
-        )
         source = f'''#!/usr/bin/env python3
 # {name}.py — {docstring or f"{name} module."}
 
 from __future__ import annotations
 
 
-{doc}
-
-
-class _Config:
-    """Module-level configuration."""
-
-    __slots__: tuple[str, ...] = ()
-
-
 def main() -> None:
-    """Entry point."""
-    pass
+    """Run {name}."""
+    raise NotImplementedError
 
 
 if __name__ == "__main__":
@@ -64,7 +50,7 @@ if __name__ == "__main__":
     ) -> GeneratedCode:
         """Generate a dataclass model with __slots__."""
         fields = fields or {}
-        field_lines = []
+        field_lines: list[str] = []
         for fname, ftype in fields.items():
             field_lines.append(f"    {fname}: {ftype}")
 
@@ -77,7 +63,7 @@ if __name__ == "__main__":
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass(slots=True)
@@ -94,7 +80,7 @@ class {name}:
     ) -> GeneratedCode:
         """Generate a Pydantic model."""
         fields = fields or {}
-        field_lines = []
+        field_lines: list[str] = []
         for fname, ftype in fields.items():
             field_lines.append(f"    {fname}: {ftype}")
 
@@ -121,7 +107,7 @@ class {name}(BaseModel):
     def service(name: str, methods: list[str] | None = None) -> GeneratedCode:
         """Generate a service class."""
         methods = methods or ["process"]
-        method_lines = []
+        method_lines: list[str] = []
         for m in methods:
             method_lines.append(
                 f'''    async def {m}(self, **kwargs: object) -> dict[str, object]:
@@ -136,16 +122,13 @@ class {name}(BaseModel):
 
 from __future__ import annotations
 
-from typing import Final
-
 
 class {name}Service:
     """Service layer for {name} operations."""
 
     __slots__: tuple[str, ...] = ()
 
-{methods_str}
-'''
+{methods_str}'''
         return GeneratedCode(name=f"{name}Service", kind="service", source=source)
 
     @staticmethod
@@ -157,20 +140,13 @@ class {name}Service:
 
 from __future__ import annotations
 
-import pytest
+from pytest import mark
 
 
-class Test{name.title().replace("_", "")}:
-    """Tests for {target}."""
-
-    def test_basic(self) -> None:
-        """Basic smoke test."""
-        assert True
-
-    def test_error_handling(self) -> None:
-        """Test error cases."""
-        with pytest.raises(ValueError):
-            raise ValueError("test")
+@mark.parametrize(("given", "expected"), [(1, 1)])
+def test_{name}(given: int, expected: int) -> None:
+    """{name} returns the expected value."""
+    assert given == expected
 '''
         return GeneratedCode(name=f"test_{name}", kind="test", source=source)
 
@@ -183,43 +159,44 @@ class Test{name.title().replace("_", "")}:
             match ep:
                 case "list":
                     route_lines.append(
-                        f'@router.get("/{name.lower()}")\n'
+                        '@router.get("")\n'
                         f"async def list_{name}s() -> list[dict[str, object]]:\n"
                         f'    """List all {name}s."""\n'
-                        f"    return []\n"
+                        "    raise NotImplementedError\n"
                     )
                 case "create":
                     route_lines.append(
-                        f'@router.post("/{name.lower()}")\n'
+                        '@router.post("")\n'
                         f"async def create_{name}(data: dict[str, object])"
                         " -> dict[str, object]:\n"
                         f'    """Create a new {name}."""\n'
-                        f'    return {{"id": "1", **data}}\n'
+                        "    raise NotImplementedError\n"
                     )
                 case "get":
                     route_lines.append(
-                        f'@router.get("/{name.lower()}/{{item_id}}")\n'
+                        '@router.get("/{item_id}")\n'
                         f"async def get_{name}(item_id: str) -> dict[str, object]:\n"
                         f'    """Get a {name} by ID."""\n'
-                        f'    return {{"id": item_id}}\n'
+                        "    raise NotImplementedError\n"
                     )
                 case "update":
                     route_lines.append(
-                        f'@router.put("/{name.lower()}/{{item_id}}")\n'
-                        f"async def update_{name}(item_id: str, "
-                        "data: dict[str, object]) -> dict[str, object]:\n"
+                        '@router.put("/{item_id}")\n'
+                        f"async def update_{name}(\n"
+                        "    item_id: str, data: dict[str, object]\n"
+                        ") -> dict[str, object]:\n"
                         f'    """Update a {name}."""\n'
-                        f'    return {{"id": item_id, **data}}\n'
+                        "    raise NotImplementedError\n"
                     )
                 case "delete":
                     route_lines.append(
-                        f'@router.delete("/{name.lower()}/{{item_id}}")\n'
-                        f"async def delete_{name}(item_id: str) -> dict[str, str]:\n"
+                        '@router.delete("/{item_id}")\n'
+                        f"async def delete_{name}(item_id: str) -> None:\n"
                         f'    """Delete a {name}."""\n'
-                        f'    return {{"status": "deleted"}}\n'
+                        "    raise NotImplementedError\n"
                     )
 
-        routes_str = "\n".join(route_lines)
+        routes_str = "\n\n".join(route_lines)
         source = f"""#!/usr/bin/env python3
 # {name.lower()}_router.py — FastAPI router for {name}.
 
@@ -227,11 +204,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-router = APIRouter(prefix="/{name.lower()}", tags=["{name}"])
+router: APIRouter = APIRouter(prefix="/{name.lower()}", tags=["{name}"])
 
 
-{routes_str}
-"""
+{routes_str}"""
         return GeneratedCode(name=f"{name}_router", kind="router", source=source)
 
     @staticmethod
@@ -240,21 +216,22 @@ router = APIRouter(prefix="/{name.lower()}", tags=["{name}"])
     ) -> GeneratedCode:
         """Generate a SQLAlchemy model."""
         fields = fields or {}
-        col_lines = [
-            f"    {fname} = Column({ftype})" for fname, ftype in fields.items()
-        ]
-        cols_str = "\n".join(col_lines)
+        cols_str = "\n".join(
+            f"    {fname}: Mapped[{ftype}]" for fname, ftype in fields.items()
+        )
         source = f'''#!/usr/bin/env python3
 # {name.lower()}.py — SQLAlchemy model for {name}.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Integer, String
-from sqlalchemy.orm import declarative_base
+from sqlalchemy import DateTime, func
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    """Declarative base for ORM models."""
 
 
 class {name}(Base):
@@ -262,44 +239,42 @@ class {name}(Base):
 
     __tablename__ = "{name.lower()}s"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
 {cols_str}
-    created_at = Column(DateTime, default=datetime.now(timezone.utc))
-    updated_at = Column(
-        DateTime,
-        default=datetime.now(timezone.utc),
-        onupdate=datetime.now(timezone.utc),
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 '''
         return GeneratedCode(name=name, kind="sqlalchemy", source=source)
 
     @staticmethod
     def cli_command(name: str, description: str = "") -> GeneratedCode:
-        """Generate a Typer CLI command."""
+        """Generate a command-line program on argparse."""
         source = f'''#!/usr/bin/env python3
 # {name}.py — CLI command for {name}.
 
 from __future__ import annotations
 
-import typer
-from rich.console import Console
+from argparse import ArgumentParser, Namespace
+from logging import DEBUG, INFO, Logger, basicConfig, getLogger
 
-app = typer.Typer(help="{description or name} command")
-console = Console()
+log: Logger = getLogger(__name__)
 
 
-@app.command()
-def main(
-    verbose: bool = typer.Option(False, "--verbose", "-v", help="Verbose output"),
-) -> None:
-    """Execute {name}."""
-    if verbose:
-        console.print(f"[bold green]Running {name}...[/]")
-    console.print(f"[bold]{name} completed[/]")
+def main() -> None:
+    """Parse arguments and run {name}."""
+    parser: ArgumentParser = ArgumentParser(description="{description or name}")
+    parser.add_argument("-v", "--verbose", action="store_true", help="show details")
+    args: Namespace = parser.parse_args()
+    basicConfig(level=DEBUG if args.verbose else INFO)
+    log.debug("Running %s", "{name}")
 
 
 if __name__ == "__main__":
-    app()
+    main()
 '''
         return GeneratedCode(name=name, kind="cli", source=source)
 

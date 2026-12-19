@@ -1,183 +1,59 @@
----
-name: concurrency
-description: Concurrency patterns from CPython — asyncio, threading, multiprocessing, TaskGroup, Semaphore. Activate when writing concurrent/parallel code.
----
+# Concurrency: asyncio, threads, processes
 
-# Concurrency — CPython Patterns
+## Choose by what the code waits for
 
-Professional async/parallel patterns from https://github.com/python/cpython.
-
-## asyncio.TaskGroup (Python 3.11+)
-
-```python
-# REQUIRED: TaskGroup for structured concurrency
-import asyncio
-
-async def fetch_all(urls: list[str]) -> list[bytes]:
-    """Fetch all URLs concurrently with TaskGroup."""
-    results: list[bytes] = []
-    async with asyncio.TaskGroup() as tg:
-        for url in urls:
-            results.append(tg.create_task(fetch_one(url)))
-    return [r.result() for r in results]
-
-# WHY: TaskGroup ensures all tasks complete or all fail
-# No orphaned tasks, proper exception propagation
-```
-
-## Semaphore for Rate Limiting
+- Start sequential. Add concurrency for a measured wait or a measured CPU cost.
+- Many network or timer waits: `asyncio`, one thread, thousands of tasks.
+- A blocking library or file I/O: threads, through `asyncio.to_thread` or a
+  `ThreadPoolExecutor`. The GIL is released during the wait.
+- CPU-bound pure Python: `ProcessPoolExecutor`. Threads do not speed it up under the GIL.
+- CPU-bound C code that releases the GIL (hashing, compression, NumPy): threads suffice.
+- Free-threaded builds (3.13t and later) run Python threads in parallel. Then every shared
+  mutable object needs a lock: do not rely on the GIL for correctness.
+- Mixed load: run the event loop for I/O and send CPU work to a process pool.
 
 ```python
-# REQUIRED: Semaphore to limit concurrency
-import asyncio
+async def digest_all(
+    urls: Sequence[str], client: AsyncClient, pool: ProcessPoolExecutor
+) -> list[str]:
+    """Download concurrently and parse in separate processes."""
+    loop: AbstractEventLoop = get_running_loop()
+    slots: Semaphore = Semaphore(20)
 
-sem = asyncio.Semaphore(10)  # max 10 concurrent
+    async def digest(url: str) -> str:
+        async with slots, timeout(30):
+            response: Response = await client.get(url)
+        return await loop.run_in_executor(pool, parse, response.content)
 
-async def limited_fetch(url: str) -> bytes:
-    """Fetch with concurrency limit."""
-    async with sem:
-        return await fetch(url)
-
-async def fetch_all(urls: list[str]) -> list[bytes]:
-    """Fetch all URLs with rate limiting."""
-    tasks = [limited_fetch(url) for url in urls]
-    return list(await asyncio.gather(*tasks))
+    async with TaskGroup() as group:
+        tasks: list[Task[str]] = [group.create_task(digest(url)) for url in urls]
+    return [task.result() for task in tasks]
 ```
 
-## Timeout Patterns
+## asyncio
 
-```python
-# REQUIRED: asyncio.timeout for deadlines (Python 3.11+)
-async def slow_operation() -> Result:
-    """Operation with timeout."""
-    async with asyncio.timeout(5.0):  # 5 second deadline
-        return await fetch_huge_data()
+- `TaskGroup` for related tasks: one failure cancels the rest and no task is orphaned.
+- Bound the fan-out with a `Semaphore` or a fixed number of workers on a bounded `Queue`.
+- Put a deadline on every external wait with `asyncio.timeout(...)`.
+- Never call blocking code in a coroutine. The validator reports `blocking_call`.
+- Keep a reference to every task you create. Re-raise `CancelledError` after cleanup.
+- `asyncio` locks and queues coordinate tasks in one loop. They are not thread-safe.
 
-# REQUIRED: asyncio.wait_for for task timeout
-try:
-    result = await asyncio.wait_for(slow_operation(), timeout=5.0)
-except asyncio.TimeoutError:
-    log.warning("Operation timed out")
-```
+## Threads
 
-## Producer-Consumer
+- Use `ThreadPoolExecutor(max_workers=...)` in a `with` block, not bare `Thread` objects.
+- Pass data through `queue.Queue(maxsize=...)`. Share state only under `threading.Lock`,
+  held briefly and always with `with`.
+- `x += 1` on shared state is a race even with the GIL.
+- Acquire several locks in one fixed order, or redesign so that one is enough.
+- From a thread to the loop: `run_coroutine_threadsafe` or `call_soon_threadsafe` only.
+- Stop workers with an `Event`. Daemon threads lose work at exit.
 
-```python
-# REQUIRED: Queue for producer-consumer pattern
-import asyncio
+## Processes
 
-async def producer(queue: asyncio.Queue, items: list[str]) -> None:
-    """Produce items into queue."""
-    for item in items:
-        await queue.put(item)
-    await queue.put(None)  # sentinel
-
-async def consumer(queue: asyncio.Queue) -> None:
-    """Consume items from queue."""
-    while True:
-        item = await queue.get()
-        if item is None:
-            break
-        await process(item)
-        queue.task_done()
-
-async def run_producer_consumer() -> None:
-    """Run producer-consumer pipeline."""
-    queue: asyncio.Queue[str] = asyncio.Queue(maxsize=10)
-    await asyncio.gather(
-        producer(queue, ["a", "b", "c"]),
-        consumer(queue),
-    )
-```
-
-## Thread Pool for CPU-Bound Work
-
-```python
-# REQUIRED: to_thread for blocking I/O
-import asyncio
-from pathlib import Path
-
-async def read_file(path: str) -> str:
-    """Read file without blocking event loop."""
-    return await asyncio.to_thread(Path(path).read_text)
-
-# REQUIRED: ProcessPoolExecutor for CPU-bound work
-from concurrent.futures import ProcessPoolExecutor
-
-executor = ProcessPoolExecutor(max_workers=4)
-
-async def compute_heavy(data: list[int]) -> list[int]:
-    """Run CPU-heavy computation in process pool."""
-    loop = asyncio.get_event_loop()
-    return await loop.run_in_executor(executor, process_data, data)
-```
-
-## Async Context Managers
-
-```python
-# REQUIRED: async context managers for resource lifecycle
-from contextlib import asynccontextmanager
-
-@asynccontextmanager
-async def get_session():
-    """Provide async database session."""
-    session = async_session()
-    try:
-        yield session
-        await session.commit()
-    except Exception:
-        await session.rollback()
-        raise
-    finally:
-        await session.close()
-
-# Usage:
-async with get_session() as session:
-    await session.execute(select(User))
-```
-
-## Async Generators
-
-```python
-# REQUIRED: async generators for streaming data
-async def stream_lines(path: str):
-    """Yield lines from file asynchronously."""
-    async with aiofiles.open(path) as f:
-        async for line in f:
-            yield line.rstrip("\n")
-
-# Usage:
-async for line in stream_lines("data.txt"):
-    process(line)
-```
-
-## Thread Safety
-
-```python
-# REQUIRED: Lock for shared state
-import asyncio
-
-class Counter:
-    """Thread-safe counter."""
-    def __init__(self) -> None:
-        self._count: int = 0
-        self._lock: asyncio.Lock = asyncio.Lock()
-
-    async def increment(self) -> int:
-        async with self._lock:
-            self._count += 1
-            return self._count
-
-# REQUIRED: asyncio.Queue for thread-safe communication
-queue: asyncio.Queue[str] = asyncio.Queue()
-```
-
-## Banned Anti-patterns
-
-- `asyncio.run()` inside async code → use `await` directly
-- `time.sleep()` in async → `await asyncio.sleep()`
-- Blocking I/O in async → `asyncio.to_thread()` or async library
-- Unbounded queues → set `maxsize`
-- Fire-and-forget tasks → use TaskGroup or gather
-- `loop.create_task()` without reference → store task reference
-- Global event loop → use `asyncio.get_event_loop()` or `asyncio.Runner`
+- Submit module-level functions with small picklable arguments. Pass a path or
+  `shared_memory`, not a large object. Batch small jobs with `map(..., chunksize=...)`.
+- Guard the entry point with `if __name__ == "__main__":`.
+- Use the `spawn` or `forkserver` start method. `fork` in a process with threads deadlocks.
+- Call `future.result()`: an exception in a worker is silent until then.
+- Create a pool once and reuse it. Starting a process costs tens of milliseconds.

@@ -2,7 +2,25 @@
 # cli/control_flow.py
 from __future__ import annotations
 
-import ast
+from ast import (
+    AsyncFunctionDef,
+    Attribute,
+    Call,
+    Constant,
+    Dict,
+    Expr,
+    FunctionDef,
+    If,
+    List,
+    Name,
+    Pass,
+    Set,
+    Try,
+    dump,
+    parse,
+    unparse,
+    walk,
+)
 
 
 class ControlFlowTransforms:
@@ -16,32 +34,30 @@ class ControlFlowTransforms:
     ) -> tuple[str, list[str]]:
         """Replace isinstance chains with match/case (3+ types)."""
         try:
-            tree = ast.parse(source)
+            tree = parse(source)
         except SyntaxError:
             return source, []
 
         lines = source.splitlines(keepends=True)
         changes: list[str] = []
 
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.If):
+        for node in walk(tree):
+            if not isinstance(node, If):
                 continue
 
             # Check for an isinstance chain.
-            chain: list[ast.If] = []
-            current: ast.If | None = node
-            while current and isinstance(current, ast.If):
+            chain: list[If] = []
+            current: If | None = node
+            while current and isinstance(current, If):
                 # Check if test is isinstance(x, Type)
                 if (
-                    isinstance(current.test, ast.Call)
-                    and isinstance(current.test.func, ast.Name)
+                    isinstance(current.test, Call)
+                    and isinstance(current.test.func, Name)
                     and current.test.func.id == "isinstance"
                     and len(current.test.args) == 2
                 ):
                     chain.append(current)
-                    if len(current.orelse) == 1 and isinstance(
-                        current.orelse[0], ast.If
-                    ):
+                    if len(current.orelse) == 1 and isinstance(current.orelse[0], If):
                         current = current.orelse[0]
                     else:
                         break
@@ -53,10 +69,10 @@ class ControlFlowTransforms:
 
             # Extract the variable and types.
             first_test = chain[0].test
-            if not isinstance(first_test, ast.Call) or len(first_test.args) != 2:
+            if not isinstance(first_test, Call) or len(first_test.args) != 2:
                 continue
             var_node = first_test.args[0]
-            if isinstance(var_node, ast.Name):
+            if isinstance(var_node, Name):
                 var_name = var_node.id
             else:
                 continue
@@ -72,15 +88,15 @@ class ControlFlowTransforms:
 
             parts: list[str] = [f"{indent}match {var_name}:\n"]
             for item in chain:
-                if not isinstance(item.test, ast.Call) or len(item.test.args) != 2:
+                if not isinstance(item.test, Call) or len(item.test.args) != 2:
                     return source, []
                 type_node = item.test.args[1]
-                if isinstance(type_node, ast.Name):
+                if isinstance(type_node, Name):
                     pattern = type_node.id
-                elif isinstance(type_node, ast.Attribute):
-                    pattern = ast.dump(type_node)
+                elif isinstance(type_node, Attribute):
+                    pattern = dump(type_node)
                 else:
-                    pattern = ast.dump(type_node)
+                    pattern = dump(type_node)
 
                 body_lines: list[str] = []
                 for stmt in item.body:
@@ -93,7 +109,7 @@ class ControlFlowTransforms:
                 parts.extend(body_line + "\n" for body_line in body_lines)
 
             # Handle else.
-            if len(last.orelse) > 0 and not isinstance(last.orelse[0], ast.If):
+            if len(last.orelse) > 0 and not isinstance(last.orelse[0], If):
                 parts.append(f"{body_indent}case _:\n")
                 for stmt in last.orelse:
                     start = stmt.lineno - 1
@@ -117,7 +133,7 @@ class ControlFlowTransforms:
     ) -> tuple[str, list[str]]:
         """Replace try/except/pass with contextlib.suppress."""
         try:
-            tree = ast.parse(source)
+            tree = parse(source)
         except SyntaxError:
             return source, []
 
@@ -127,14 +143,14 @@ class ControlFlowTransforms:
         # Find try/except/pass blocks and rewrite them.
         replacements: list[tuple[int, int, str]] = []
 
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Try):
+        for node in walk(tree):
+            if not isinstance(node, Try):
                 continue
             for handler in node.handlers:
                 if not (
                     handler.type is None
                     and len(handler.body) == 1
-                    and isinstance(handler.body[0], ast.Pass)
+                    and isinstance(handler.body[0], Pass)
                 ):
                     continue
                 # Get the try body.
@@ -143,10 +159,10 @@ class ControlFlowTransforms:
 
                 # Get exception type from handler.
                 exc_type = "Exception"
-                if isinstance(handler.type, ast.Name):
+                if isinstance(handler.type, Name):
                     exc_type = handler.type.id
-                elif isinstance(handler.type, ast.Attribute):
-                    exc_type = ast.dump(handler.type)
+                elif isinstance(handler.type, Attribute):
+                    exc_type = dump(handler.type)
 
                 # Build with suppress statement.
                 try_body_lines: list[str] = []
@@ -179,22 +195,22 @@ class ControlFlowTransforms:
 
     @staticmethod
     def fix_mutable_defaults(source: str, filename: str = "") -> tuple[str, list[str]]:
-        """Fix mutable default arguments: def f(x=[]) → def f(x=None) + x = x or []."""
+        """Fix mutable default arguments: def f(x=[]) to def f(x=None) + x = x or []."""
         try:
-            tree = ast.parse(source)
+            tree = parse(source)
         except SyntaxError:
             return source, []
 
         lines = source.splitlines(keepends=True)
         changes: list[str] = []
 
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        for node in walk(tree):
+            if not isinstance(node, (FunctionDef, AsyncFunctionDef)):
                 continue
 
             # Find mutable defaults.
             for i, default in enumerate(node.args.defaults):
-                if isinstance(default, (ast.List, ast.Dict, ast.Set)):
+                if isinstance(default, (List, Dict, Set)):
                     # Get the argument name.
                     arg_index = len(node.args.args) - len(node.args.defaults) + i
                     if arg_index < 0 or arg_index >= len(node.args.args):
@@ -203,22 +219,22 @@ class ControlFlowTransforms:
                     arg_name = arg.arg
 
                     # Replace default with None.
-                    node.args.defaults[i] = ast.Constant(value=None)
+                    node.args.defaults[i] = Constant(value=None)
 
                     # Add initialization in function body.
-                    if not isinstance(default, (ast.List, ast.Dict, ast.Set)):
+                    if not isinstance(default, (List, Dict, Set)):
                         continue
                     init = (
                         f"    {arg_name} = {arg_name} if {arg_name} is not None "
-                        f"else {ast.unparse(default)}\n"
+                        f"else {unparse(default)}\n"
                     )
 
                     # Insert after docstring or at start.
                     insert_pos = node.body[0].lineno - 1 if node.body else 0
                     if (
                         node.body
-                        and isinstance(node.body[0], ast.Expr)
-                        and isinstance(node.body[0].value, ast.Constant)
+                        and isinstance(node.body[0], Expr)
+                        and isinstance(node.body[0].value, Constant)
                     ):
                         insert_pos = 1
 
@@ -233,13 +249,13 @@ class ControlFlowTransforms:
     def modernize_syntax(source: str, filename: str = "") -> tuple[str, list[str]]:
         """Modernize syntax using pyupgrade."""
         try:
-            import pyupgrade
+            from pyupgrade import _main, fix_code
 
-            result = pyupgrade.fix_code(
+            result = fix_code(
                 source,
-                pyupgrade._main._fix_py311_plus,
+                _main._fix_py311_plus,
             )
-            changes = []
+            changes: list[str] = []
             if result != source:
                 changes.append("modernized syntax via pyupgrade")
             return result, changes

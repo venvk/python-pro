@@ -34,6 +34,8 @@ class SessionStartHook:
 
             graph: CodeGraph = CodeGraph.load(root=Path.cwd())
             stats = graph.stats()
+            if not stats["files"]:
+                return ""
             return f"{stats['files']} files, {stats['imports']} imports"
         except (OSError, ValueError):
             return ""
@@ -61,10 +63,11 @@ class SessionStartHook:
         """Emit additionalContext with project context and patterns."""
         parts: list[str] = []
 
-        # Project stats.
+        # Stay silent in projects without Python.
         stats: str = cls._project_stats()
-        if stats:
-            parts.append(f"python-pro project: {stats}")
+        if not stats:
+            return 0
+        parts.append(f"python-pro project: {stats}")
 
         # Frequent issues.
         issues: str = cls._frequent_issues()
@@ -73,8 +76,10 @@ class SessionStartHook:
 
         # Rules reminder.
         parts.append(
-            "python-pro rules: no Any/Optional, __slots__, "
-            "exact-name imports, match/case, PEP 257 docstrings"
+            "python-pro rules: full annotations, no Any/Optional, parametrized "
+            "generics, types nested at most 3 levels, __slots__ on every class, "
+            "exact-name imports, match/case, SOLID, the right concurrency model; the "
+            "library the user chose, else the lowest level that fits"
         )
 
         context: str = "\n".join(parts)

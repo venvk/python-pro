@@ -26,6 +26,13 @@
 - `TypeIs` over `TypeGuard` when the narrowed type is a subtype of the input.
 - `TypedDict` + `NotRequired` / `ReadOnly`; `Unpack[TD]` to type `**kwargs`.
 
+## Nesting
+
+- Nest at most 3 levels of brackets: `dict[str, list[tuple[int, str]]]` is the limit. The
+  validator reports deeper types as `type_nesting`.
+- Parametrize every generic: `list[str]`, `Callable[[int], str]`, never a bare `list`
+  (`bare_generic`).
+
 ## Factor large annotations
 
 - When a function's type structure grows big or repeats (nested unions, long

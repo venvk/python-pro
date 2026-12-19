@@ -11,12 +11,14 @@ from ast import (
     Attribute,
     Call,
     ClassDef,
+    Constant,
     FunctionDef,
     If,
     Import,
     ImportFrom,
     Module,
     Name,
+    Subscript,
     arguments,
     expr,
     get_docstring,
@@ -30,6 +32,9 @@ from typing import ClassVar
 __all__ = ["PythonProValidator", "ValidationIssue", "ValidationReport"]
 
 
+from cli.constants import is_ignored
+from cli.design_rules import DesignRules
+from cli.typing_rules import TypingRules
 from cli.validation_rules import ValidationIssue as ValidationIssue
 from cli.validation_rules import ValidationReport as ValidationReport
 from cli.validation_rules import ValidationRules
@@ -41,6 +46,17 @@ class PythonProValidator(ValidationRules):
     __slots__: tuple[str, ...] = ()
 
     BANNED_TYPES: ClassVar[frozenset[str]] = frozenset({"Any", "Optional"})
+    SELF_MANAGED: ClassVar[tuple[str, ...]] = (
+        "Enum",
+        "Flag",
+        "Base",
+        "BaseModel",
+        "BaseSettings",
+        "Model",
+        "Error",
+        "Exception",
+        "Warning",
+    )
 
     @staticmethod
     def validate(file_path: Path, tree: Module | None = None) -> ValidationReport:
@@ -48,7 +64,7 @@ class PythonProValidator(ValidationRules):
         report: ValidationReport = ValidationReport(file=str(file_path))
 
         try:
-            content: str = file_path.read_text()
+            content: str = file_path.read_text(encoding="utf-8")
             lines: list[str] = content.split("\n")
             if tree is None:
                 tree = parse(content)
@@ -69,6 +85,8 @@ class PythonProValidator(ValidationRules):
         PythonProValidator._check_docstrings(tree, report)
         PythonProValidator._check_slots(tree, report)
         PythonProValidator._check_annotations(tree, report)
+        TypingRules.check(tree, report)
+        DesignRules.check(tree, report)
         PythonProValidator._check_imports(tree, report)
         PythonProValidator._check_match_case(tree, report)
         PythonProValidator._check_banned_types(tree, report)
@@ -155,21 +173,7 @@ class PythonProValidator(ValidationRules):
         """Check for __slots__ on classes."""
         for node in walk(tree):
             if isinstance(node, ClassDef):
-                # Skip dataclasses, pydantic models, SQLAlchemy models, enums
-                decorators: list[str] = [
-                    PythonProValidator._decorator_name(d) for d in node.decorator_list
-                ]
-                if "dataclass" in decorators or "BaseModel" in decorators:
-                    continue
-                if any(
-                    "Base" in (base.id if isinstance(base, Name) else "")
-                    for base in node.bases
-                ):
-                    continue
-                if any(
-                    "Enum" in (base.id if isinstance(base, Name) else "")
-                    for base in node.bases
-                ):
+                if not PythonProValidator._needs_slots(node):
                     continue
 
                 has_slots: bool = False
@@ -193,27 +197,63 @@ class PythonProValidator(ValidationRules):
                             file=report.file,
                             line=node.lineno,
                             rule="slots",
-                            message=f"Class {node.name} missing __slots__",
-                            severity="warning",
+                            message=PythonProValidator._slots_message(node),
                         )
                     )
 
     @staticmethod
-    def _check_annotations(tree: Module, report: ValidationReport) -> None:
-        """Flag missing return types and unannotated class attributes."""
-        for node in walk(tree):
-            if isinstance(node, (FunctionDef, AsyncFunctionDef)):
-                if node.returns is None:
-                    report.issues.append(
-                        ValidationIssue(
-                            file=report.file,
-                            line=node.lineno,
-                            rule="annotation",
-                            message=f"Function {node.name}() missing return type",
-                            severity="warning",
-                        )
+    def _base_names(node: ClassDef) -> set[str]:
+        """Names of the base classes, without modules or type arguments."""
+        names: set[str] = set()
+        for base in node.bases:
+            target: expr = base.value if isinstance(base, Subscript) else base
+            match target:
+                case Name(id=name) | Attribute(attr=name):
+                    names.add(name)
+                case _:
+                    pass
+        return names
+
+    @staticmethod
+    def _needs_slots(node: ClassDef) -> bool:
+        """Tell whether a class controls its own attribute storage."""
+        for decorator in node.decorator_list:
+            if PythonProValidator._decorator_name(decorator) == "dataclass":
+                return not (
+                    isinstance(decorator, Call)
+                    and any(
+                        keyword.arg == "slots"
+                        and isinstance(keyword.value, Constant)
+                        and keyword.value.value is True
+                        for keyword in decorator.keywords
                     )
-            elif isinstance(node, ClassDef):
+                )
+        # Enums, typed dicts and ORM or Pydantic models manage storage themselves.
+        # Tests and exceptions gain nothing from slots.
+        return not any(
+            name in {"TypedDict", "NamedTuple", "Protocol", "TestCase", "Struct"}
+            or name.endswith(PythonProValidator.SELF_MANAGED)
+            for name in PythonProValidator._base_names(node)
+        )
+
+    @staticmethod
+    def _slots_message(node: ClassDef) -> str:
+        if node.decorator_list and any(
+            PythonProValidator._decorator_name(d) == "dataclass"
+            for d in node.decorator_list
+        ):
+            return f"Dataclass {node.name} should use @dataclass(slots=True)"
+        return f"Class {node.name} missing __slots__"
+
+    @staticmethod
+    def _check_annotations(tree: Module, report: ValidationReport) -> None:
+        """Flag class attributes assigned without an annotation."""
+        for node in walk(tree):
+            # Enum members must stay unannotated to remain members.
+            if isinstance(node, ClassDef) and not any(
+                name.endswith(("Enum", "Flag"))
+                for name in PythonProValidator._base_names(node)
+            ):
                 PythonProValidator._check_class_attrs(node, report)
 
     @staticmethod
@@ -239,7 +279,6 @@ class PythonProValidator(ValidationRules):
                         line=item.lineno,
                         rule="annotation",
                         message=f"Class attribute '{name}' missing annotation",
-                        severity="warning",
                     )
                 )
 
@@ -249,7 +288,8 @@ class PythonProValidator(ValidationRules):
         for node in walk(tree):
             if isinstance(node, Import):
                 for alias in node.names:
-                    if "." not in alias.name and alias.asname is None:
+                    # "import numpy as np" is an established, unambiguous form.
+                    if alias.asname is None:
                         report.issues.append(
                             ValidationIssue(
                                 file=report.file,
@@ -259,7 +299,6 @@ class PythonProValidator(ValidationRules):
                                     f"Use 'from {alias.name} import ...' "
                                     f"not 'import {alias.name}'"
                                 ),
-                                severity="warning",
                             )
                         )
 
@@ -360,10 +399,11 @@ class PythonProValidator(ValidationRules):
 
 
 def validate_directory(dir_path: Path) -> list[ValidationReport]:
-    """Validate all Python files in a directory."""
+    """Validate one Python file, or every Python file in a directory."""
     reports: list[ValidationReport] = []
-    for f in sorted(dir_path.rglob("*.py")):
-        if any(p in str(f) for p in ["venv", "__pycache__", ".venv"]):
+    found = [dir_path] if dir_path.is_file() else sorted(dir_path.rglob("*.py"))
+    for f in found:
+        if is_ignored(f, dir_path):
             continue
         report: ValidationReport = PythonProValidator.validate(f)
         if report.issues:

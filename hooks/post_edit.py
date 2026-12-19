@@ -21,10 +21,10 @@ from json import dumps, loads
 from sys import exit, stdin
 
 from cli.log import get_logger
-from cli.performance import PerformanceAnalyzer
 from cli.runtime import RuntimeExecutor, RuntimeProfile
-from cli.smart_context import SmartContextBuilder
+from cli.smart_context import SmartContext, SmartContextBuilder
 from hooks.common import get_target
+from memory import PatternStorage
 
 log = get_logger("post_edit")
 
@@ -43,54 +43,22 @@ class PostEditHook:
         return result
 
     @staticmethod
-    def _performance_context(path: Path) -> str:
-        """Get performance profile context for the file."""
-        try:
-            profile = PerformanceAnalyzer.analyze(str(path))
-            parts: list[str] = []
-
-            # Import weight.
-            if profile.imports:
-                heavy: list = [
-                    i for i in profile.imports if i.estimated_weight > 100_000
-                ]
-                if heavy:
-                    names: str = ", ".join(
-                        f"{i.module}(~{i.estimated_weight // 1024}KB)"
-                        for i in heavy[:3]
-                    )
-                    parts.append(f"heavy imports: {names}")
-
-            # Complex functions.
-            if profile.functions:
-                complex_fns = [
-                    f for f in profile.functions if f.complexity_estimate > 8
-                ]
-                if complex_fns:
-                    names = ", ".join(
-                        f"{f.name}(cc={f.complexity_estimate})" for f in complex_fns[:3]
-                    )
-                    parts.append(f"complex functions: {names}")
-
-            # Missing annotations.
-            no_ann = [f for f in profile.functions if not f.annotations_complete]
-            if no_ann:
-                parts.append(f"{len(no_ann)} function(s) missing annotations")
-
-            # Classes without __slots__.
-            no_slots = [c for c in profile.classes if not c.has_slots]
-            if no_slots:
-                names = ", ".join(c.name for c in no_slots[:3])
-                parts.append(f"missing __slots__: {names}")
-
-            # Deep nesting.
-            if profile.nested_depth_max > 3:
-                parts.append(f"nesting depth: {profile.nested_depth_max}")
-
-            return "perf: " + "; ".join(parts) if parts else ""
-        except (OSError, ValueError) as exc:
-            log.warning("Performance analysis failed for %s: %s", path, exc)
-            return ""
+    def _remember(ctx: SmartContext) -> None:
+        """Count the mistakes found, so later sessions can warn about them."""
+        records: list[dict[str, object]] = [
+            {"linter": e.linter, "code": e.code, "message": e.message}
+            for e in ctx.lint_errors
+            if e.code != "TOOL"
+        ]
+        records.extend(
+            {"linter": "python-pro", "code": i.rule, "message": i.message}
+            for i in ctx.issues
+            if i.rule not in {"syntax", "read"}
+        )
+        # One edit counts each rule once, however often the file breaks it.
+        PatternStorage.record_batch(
+            list({(r["linter"], r["code"]): r for r in records}.values())
+        )
 
     @staticmethod
     def _runtime_context(path: Path) -> str:
@@ -111,15 +79,13 @@ class PostEditHook:
     async def _inspect(path: Path) -> str:
         """Run all checks, return compact context + actions."""
         # Build context once and extract both compact and actions.
-        ctx = await SmartContextBuilder.build(str(path))
+        ctx = await SmartContextBuilder.build(str(path), keep_imports=True)
         compact: str = ctx.to_compact()
         if any(issue.rule in {"syntax", "read"} for issue in ctx.issues):
             return compact
         actions: list[str] = ctx.to_actions()
 
-        # Performance context.
-        perf: str = "" if ctx.cache_hit else PostEditHook._performance_context(path)
-
+        PostEditHook._remember(ctx)
         runtime: str = ""
         if environ.get("PYTHON_PRO_RUN_ON_EDIT") == "1":
             runtime = PostEditHook._runtime_context(path)
@@ -128,12 +94,10 @@ class PostEditHook:
         parts: list[str] = []
         if compact:
             parts.append(compact)
-        if perf:
-            parts.append(f"  {perf}")
         if runtime:
             parts.append(runtime)
         if actions:
-            parts.append("  → " + "; ".join(actions[:4]))
+            parts.append("  next: " + "; ".join(actions[:4]))
         return "\n".join(parts)
 
     @staticmethod

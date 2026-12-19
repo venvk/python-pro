@@ -78,7 +78,7 @@ class ComplexityAnalyzer:
         if tree is None:
             path: Path = Path(file_path)
             try:
-                tree = parse(path.read_text(), str(path))
+                tree = parse(path.read_text(encoding="utf-8"), str(path))
             except (OSError, SyntaxError):
                 return []
         results: list[FunctionComplexity] = [

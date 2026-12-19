@@ -3,13 +3,13 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
-import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import wraps
+from hashlib import sha256
+from json import dumps, loads
 from pathlib import Path
+from time import time as time_time
 from typing import Final, ParamSpec, TypeVar, cast
 
 P = ParamSpec("P")
@@ -32,7 +32,7 @@ class CacheEntry:
 
     @property
     def age_seconds(self) -> float:
-        return time.time() - self.timestamp
+        return time_time() - self.timestamp
 
     @property
     def is_expired(self) -> bool:
@@ -81,7 +81,7 @@ class ExecCache:
     def _load(self) -> None:
         """Load cache from disk."""
         try:
-            data: dict[str, dict[str, object]] = json.loads(
+            data: dict[str, dict[str, object]] = loads(
                 self._cache_file.read_text(encoding="utf-8"),
             )
             if not isinstance(data, dict):
@@ -99,16 +99,18 @@ class ExecCache:
             self._cache_file.parent.mkdir(parents=True, exist_ok=True)
             data = {k: v.to_dict() for k, v in self._cache.items()}
             self._cache_file.write_text(
-                json.dumps(data, indent=2, ensure_ascii=False, default=str),
+                dumps(data, indent=2, ensure_ascii=False, default=str),
                 encoding="utf-8",
             )
         except OSError:
             pass
 
     @staticmethod
-    def _make_key(func_name: str, args: tuple, kwargs: dict) -> str:
+    def _make_key(
+        func_name: str, args: tuple[object, ...], kwargs: dict[str, object]
+    ) -> str:
         """Generate cache key from function name and arguments."""
-        key_data = json.dumps(
+        key_data = dumps(
             {
                 "func": func_name,
                 "args": args,
@@ -117,9 +119,11 @@ class ExecCache:
             sort_keys=True,
             default=str,
         )
-        return hashlib.sha256(key_data.encode()).hexdigest()[:16]
+        return sha256(key_data.encode()).hexdigest()[:16]
 
-    def get(self, func_name: str, args: tuple, kwargs: dict) -> object | None:
+    def get(
+        self, func_name: str, args: tuple[object, ...], kwargs: dict[str, object]
+    ) -> object | None:
         """Get cached result or None."""
         key = self._make_key(func_name, args, kwargs)
         entry = self._cache.get(key)
@@ -128,14 +132,20 @@ class ExecCache:
         entry.hit_count += 1
         return entry.result
 
-    def set(self, func_name: str, args: tuple, kwargs: dict, result: object) -> None:
+    def set(
+        self,
+        func_name: str,
+        args: tuple[object, ...],
+        kwargs: dict[str, object],
+        result: object,
+    ) -> None:
         """Cache a result."""
         key = self._make_key(func_name, args, kwargs)
         self._cache[key] = CacheEntry(
             key=key,
             func_name=func_name,
             result=result,
-            timestamp=time.time(),
+            timestamp=time_time(),
         )
         # Evict old entries if too many.
         if len(self._cache) > _MAX_ENTRIES:

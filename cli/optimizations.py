@@ -3,14 +3,14 @@
 
 from __future__ import annotations
 
-import ast
-import hashlib
-import time
+from ast import Module, parse
 from collections import OrderedDict, defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import wraps
+from hashlib import blake2b
 from pathlib import Path
+from time import monotonic
 from typing import TYPE_CHECKING, Final, TypeVar
 
 from cli.refactor_suggestions import RefactorSuggestion as RefactorSuggestion
@@ -57,7 +57,7 @@ class SectionDelta:
 
 def _section_hash(file_path: str, section: str, content: str) -> str:
     """Hash a specific section of a file's analysis."""
-    return hashlib.blake2b(content.encode(), digest_size=8).hexdigest()
+    return blake2b(content.encode(), digest_size=8).hexdigest()
 
 
 def compute_delta(
@@ -123,7 +123,7 @@ def mcp_cache(ttl: float = _MCP_TTL) -> Callable[[F], F]:
                 cache_key += (
                     f":{path}:{stat.st_mtime_ns}:{stat.st_ctime_ns}:{stat.st_size}"
                 )
-            now = time.monotonic()
+            now = monotonic()
             if cache_key in _MCP_CACHE:
                 cached_time, cached_val = _MCP_CACHE[cache_key]
                 if now - cached_time < ttl:
@@ -156,13 +156,13 @@ def mcp_cache_clear() -> int:
 # 3. Batch processing — shared AST parsing with mtime check
 # =============================================================================
 
-_AST_CACHE: Final[dict[str, tuple[int, float, ast.Module]]] = {}
+_AST_CACHE: Final[dict[str, tuple[int, float, Module]]] = {}
 _AST_TTL: Final[float] = 30.0
 
 
-def parse_ast_cached(file_path: str) -> ast.Module | None:
+def parse_ast_cached(file_path: str) -> Module | None:
     """Parse AST with mtime-aware cache to skip unchanged files."""
-    now = time.monotonic()
+    now = monotonic()
     try:
         file_path = str(Path(file_path).resolve())
         mtime = Path(file_path).stat().st_mtime_ns
@@ -177,7 +177,7 @@ def parse_ast_cached(file_path: str) -> ast.Module | None:
 
     try:
         source = Path(file_path).read_text(encoding="utf-8")
-        tree = ast.parse(source, filename=file_path)
+        tree = parse(source, filename=file_path)
         if len(_AST_CACHE) >= 128 and file_path not in _AST_CACHE:
             _AST_CACHE.pop(next(iter(_AST_CACHE)), None)
         _AST_CACHE[file_path] = (mtime, now, tree)
@@ -186,9 +186,9 @@ def parse_ast_cached(file_path: str) -> ast.Module | None:
         return None
 
 
-def batch_parse(file_paths: list[str]) -> dict[str, ast.Module | None]:
+def batch_parse(file_paths: list[str]) -> dict[str, Module | None]:
     """Parse multiple files, reusing cached ASTs."""
-    result: dict[str, ast.Module | None] = {}
+    result: dict[str, Module | None] = {}
     for fp in file_paths:
         result[fp] = parse_ast_cached(fp)
     return result
@@ -215,9 +215,9 @@ def profiling_enable() -> None:
     global _PROFILING_ENABLED, _TRACEMALLOC_STARTED
     _PROFILING_ENABLED = True
     if not _TRACEMALLOC_STARTED:
-        import tracemalloc
+        from tracemalloc import start
 
-        tracemalloc.start()
+        start()
         _TRACEMALLOC_STARTED = True
 
 
@@ -226,9 +226,9 @@ def profiling_disable() -> None:
     global _PROFILING_ENABLED, _TRACEMALLOC_STARTED
     _PROFILING_ENABLED = False
     if _TRACEMALLOC_STARTED:
-        import tracemalloc
+        from tracemalloc import stop
 
-        tracemalloc.stop()
+        stop()
         _TRACEMALLOC_STARTED = False
 
 
@@ -241,9 +241,9 @@ def profiling_snapshot() -> dict[str, object] | None:
     """Take a memory snapshot if profiling is enabled."""
     if not _PROFILING_ENABLED:
         return None
-    import tracemalloc
+    from tracemalloc import get_traced_memory
 
-    current, peak = tracemalloc.get_traced_memory()
+    current, peak = get_traced_memory()
     return {
         "current_bytes": current,
         "peak_bytes": peak,
@@ -281,7 +281,7 @@ class FileMetrics:
     @property
     def staleness(self) -> float:
         """Seconds since last analysis."""
-        return time.monotonic() - self.last_analyzed
+        return monotonic() - self.last_analyzed
 
 
 _FILE_METRICS: Final[dict[str, FileMetrics]] = {}
@@ -295,7 +295,7 @@ def update_file_metrics(
     analysis_hash: str = "",
 ) -> FileMetrics:
     """Update metrics for a file."""
-    now = time.monotonic()
+    now = monotonic()
     metrics = FileMetrics(
         path=file_path,
         last_modified=now,
@@ -311,7 +311,7 @@ def update_file_metrics(
 
 def get_stale_files(max_age: float = 60.0) -> list[str]:
     """Get files that haven't been analyzed recently."""
-    now = time.monotonic()
+    now = monotonic()
     return [fp for fp, m in _FILE_METRICS.items() if now - m.last_analyzed > max_age]
 
 
@@ -332,7 +332,7 @@ def metrics_summary() -> dict[str, object]:
 
 def detect_refactor_opportunities(
     file_path: str,
-    tree: ast.Module | None = None,
+    tree: Module | None = None,
 ) -> list[RefactorSuggestion]:
     """Scan AST for common refactoring patterns."""
     if tree is None:
@@ -345,55 +345,36 @@ def detect_refactor_opportunities(
 # =============================================================================
 
 
+def _grouped(label: str, found: Sequence[tuple[str, int]]) -> str:
+    """Render findings as 'rule L3,L9', most frequent rule first."""
+    lines: dict[str, list[int]] = defaultdict(list)
+    for rule, line in found:
+        lines[rule].append(line)
+    ordered = sorted(lines.items(), key=lambda item: -len(item[1]))
+    groups: str = "; ".join(
+        f"{rule} "
+        + ",".join(f"L{line}" for line in sorted(set(where))[:8])
+        + ("..." if len(set(where)) > 8 else "")
+        for rule, where in ordered
+    )
+    return f"  {label}({len(found)}): {groups}"
+
+
 def compress_compact_output(
     lint_errors: Sequence[LintError],
     issues: Sequence[ValidationIssue],
     security: Sequence[SecurityFinding],
     complexity: Sequence[FunctionComplexity],
 ) -> str:
-    """Compress compact output by grouping identical rules."""
-
+    """Compress output by grouping identical rules, keeping every location."""
     parts: list[str] = []
-
-    # Group lint errors by code.
     if lint_errors:
-        lint_groups: dict[str, int] = defaultdict(int)
-        for e in lint_errors:
-            code = getattr(e, "code", "unknown")
-            lint_groups[code] += 1
-        codes = ", ".join(
-            f"{code}x{count}" if count > 1 else code
-            for code, count in sorted(lint_groups.items(), key=lambda x: -x[1])
-        )
-        parts.append(f"  lint({len(lint_errors)}): {codes}")
-
-    # Group validation issues by rule.
+        parts.append(_grouped("lint", [(e.code, e.line) for e in lint_errors]))
     if issues:
-        rule_groups: dict[str, int] = defaultdict(int)
-        for i in issues:
-            rule = getattr(i, "rule", "unknown")
-            rule_groups[rule] += 1
-        rules = ", ".join(
-            f"{rule}x{count}" if count > 1 else rule
-            for rule, count in sorted(rule_groups.items(), key=lambda x: -x[1])
-        )
-        parts.append(f"  rules({len(issues)}): {rules}")
-
-    # Group security by rule.
+        parts.append(_grouped("rules", [(i.rule, i.line) for i in issues]))
     if security:
-        sec_groups: dict[str, int] = defaultdict(int)
-        for f in security:
-            rule = getattr(f, "rule", "unknown")
-            sec_groups[rule] += 1
-        secs = ", ".join(
-            f"{rule}x{count}" if count > 1 else rule
-            for rule, count in sorted(sec_groups.items(), key=lambda x: -x[1])
-        )
-        parts.append(f"  sec({len(security)}): {secs}")
-
-    # Complexity — just top 3.
+        parts.append(_grouped("sec", [(f.rule, f.line) for f in security]))
     if complexity:
-        ccs = ", ".join(f"{c.name}({c.score})" for c in complexity[:3])
+        ccs = ", ".join(f"{c.name}({c.score}) L{c.line}" for c in complexity[:3])
         parts.append(f"  cc({len(complexity)}): {ccs}")
-
     return "\n".join(parts)

@@ -49,7 +49,7 @@ class SemanticCache:
     def parse_tree(file_path: str) -> Module | None:
         """Parse file and return AST tree, or None on error."""
         try:
-            return parse(Path(file_path).read_text())
+            return parse(Path(file_path).read_text(encoding="utf-8"))
         except (OSError, SyntaxError):
             return None
 
@@ -95,7 +95,9 @@ class SemanticCache:
     @staticmethod
     def _load(file_path: str) -> dict[str, object]:
         try:
-            data: object = loads(SemanticCache._key_path(file_path).read_text())
+            data: object = loads(
+                SemanticCache._key_path(file_path).read_text(encoding="utf-8")
+            )
             return data if isinstance(data, dict) else {}
         except (OSError, ValueError):
             return {}

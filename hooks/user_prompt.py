@@ -11,36 +11,33 @@ _ROOT: Path = Path(__file__).resolve().parent.parent
 _sys_path.insert(0, str(_ROOT))
 
 from json import dumps, loads
+from re import IGNORECASE, Pattern, compile
 from sys import exit, stdin
 from typing import Final
 
 from memory import PatternStorage
 
-_TRIGGERS: Final[tuple[str, ...]] = (
-    "python",
-    ".py",
-    "async",
-    "asyncio",
-    "fastapi",
-    "sqlalchemy",
-    "pydantic",
-    "pytest",
-    "mypy",
-    "ruff",
-    "type hint",
-    "annotation",
-    "dataclass",
+# Words that only Python work uses. "async" or "annotation" also fit other languages.
+_TRIGGER: Final[Pattern[str]] = compile(
+    r"\b(?:python3?|asyncio|fastapi|sqlalchemy|pydantic|pytest|mypy|pyright|ruff"
+    r"|httpx|asyncpg|django|dataclass(?:es)?|питон\w*|пайтон\w*)\b|\w\.pyi?\b",
+    IGNORECASE,
 )
 _STANDARD: Final[str] = (
-    "python-pro standard in effect: strict typing (no Any/Optional, use X | None), "
-    "__slots__ on non-dataclass classes, ClassVar for class constants, exact-name "
-    "imports (from x import y), match/case for 3+ branches, PEP 257 docstrings "
-    "on public objects, Decimal for money, small single-purpose functions. Prefer the "
-    "standard library by default — add a third-party dependency only when stdlib "
-    "cannot reasonably do the job; when you do, choose secure, low-level, fast, async "
-    "libraries (asyncpg/aiohttp/msgspec, not psycopg2/requests/pickle). Use the "
-    "python-pro MCP tools (validate_file, lint_file, analyze_types, "
-    "check_stdlib) to verify."
+    "python-pro standard in effect. Types: annotate every parameter, return value "
+    "and attribute; no Any/Optional, use X | None; parametrize generics (list[str], "
+    "not list); nest types at most 3 levels, then name them. Classes: __slots__ on "
+    "every class, dataclass(slots=True) for records, ClassVar for constants. "
+    "Imports: exact names only (from json import loads). Design: one responsibility "
+    "per function and class, depend on Protocols passed in, composition over "
+    "inheritance. match/case for 3+ branches, specific exceptions, Decimal for "
+    "money. Concurrency: asyncio for many waits, threads for blocking libraries, "
+    "processes for CPU work; always bounded, with timeouts. Libraries, in every "
+    "field: what the user or the project chose wins. Otherwise propose the lowest "
+    "level that fits the task and say why: standard library (socket, asyncio "
+    "streams, sqlite3) first, then thin fast packages (httpx, asyncpg, msgspec) "
+    "before frameworks. Verify with the python-pro tools validate_file and "
+    "lint_file."
 )
 
 
@@ -57,8 +54,7 @@ class UserPromptHook:
     @staticmethod
     def _is_relevant(prompt: str) -> bool:
         """True when the prompt mentions Python work."""
-        low: str = prompt.lower()
-        return any(trigger in low for trigger in _TRIGGERS)
+        return _TRIGGER.search(prompt) is not None
 
     @classmethod
     def _patterns_note(cls) -> str:

@@ -6,7 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Final
 
-__all__ = ["IGNORED_DIRS", "PYTHON_EXTENSIONS", "project_root"]
+__all__ = ["IGNORED_DIRS", "PYTHON_EXTENSIONS", "is_ignored", "project_root"]
 
 
 def project_root(file_path: Path) -> Path:
@@ -39,6 +39,24 @@ IGNORED_DIRS: Final[frozenset[str]] = frozenset(
         "env",
     }
 )
+
+# Never user code, wherever they appear in a path. The remaining names, such as
+# "build" or "env", only count below the project root: a project may live in one.
+_ALWAYS_IGNORED: Final[frozenset[str]] = IGNORED_DIRS - {"build", "dist", "env"} | {
+    "site-packages"
+}
+
+
+def is_ignored(file_path: Path, root: Path | None = None) -> bool:
+    """Tell whether a file is generated, installed or cached rather than written."""
+    path: Path = file_path.resolve()
+    if not _ALWAYS_IGNORED.isdisjoint(path.parts):
+        return True
+    base: Path = (root or project_root(path)).resolve()
+    if not path.is_relative_to(base):
+        return False
+    return not IGNORED_DIRS.isdisjoint(path.relative_to(base).parts)
+
 
 # File extensions to scan.
 PYTHON_EXTENSIONS: Final[frozenset[str]] = frozenset({".py", ".pyi"})

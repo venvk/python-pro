@@ -17,7 +17,7 @@ def process_data(items: list[str]) -> dict[str, int]:
 
 # REQUIRED: snake_case for functions and variables
 def get_user(user_id: int) -> User: ...
-def is_valid(data: dict) -> bool: ...
+def is_valid(data: dict[str, object]) -> bool: ...
 max_retries: int = 3
 
 # REQUIRED: PascalCase for classes
@@ -73,7 +73,7 @@ def _(data: str) -> str:
     return data.upper()
 
 @process.register(list)
-def _(data: list) -> list:
+def _(data: list[object]) -> list[object]:
     return [process(item) for item in data]
 
 # REQUIRED: @overload for type checker hints
@@ -93,11 +93,11 @@ def fetch(url: str, as_bytes: bool = False) -> str | bytes:
 
 ```python
 # REQUIRED: warnings.warn for deprecation
-import warnings
+from warnings import warn
 
 def old_function() -> None:
     """Old function — deprecated."""
-    warnings.warn(
+    warn(
         "old_function is deprecated, use new_function instead",
         DeprecationWarning,
         stacklevel=2,
@@ -166,11 +166,11 @@ def copy(src: Readable, dst: Writable) -> int:
 
 ## Banned Anti-patterns
 
-- `import *` in public API → explicit imports
-- Mutable default arguments → `None` + factory
-- Bare `except:` → `except Exception:` at minimum
-- `isinstance(x, (A, B, C))` → `match/case` for 3+ branches
-- Hardcoded paths → `Path(__file__).parent / "data"`
-- Global mutable state → class with `__slots__`
-- `print()` for output → return values or logging
-- `lambda` for complex logic → named function
+- `import *` in public API: explicit imports
+- Mutable default arguments: `None` + factory
+- Bare `except:` or `except Exception:`: catch the specific exception
+- `isinstance(x, (A, B, C))`: `match/case` for 3+ branches
+- Hardcoded paths: `Path(__file__).parent / "data"`
+- Global mutable state: class with `__slots__`
+- `print()` for output: return values or logging
+- `lambda` for complex logic: named function

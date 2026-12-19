@@ -20,6 +20,10 @@ the caller. Check these cases where applicable.
   Check whether early returns leak files, connections or pending tasks.
 - For work repeated inside loops, identify which input controls the number
   of reads, queries or tasks. Report a slowdown only when the change explains it.
+- For concurrent code, check for blocking calls on the event loop, unbounded tasks,
+  shared state changed from several threads and CPU-bound work in threads.
+- Check whether the change mixes responsibilities, breaks a base class contract or
+  adds an abstraction with one use. Report it only with the concrete cost.
 
 Report findings in order of impact. For each, cite the file and line, give a
 concrete input or event sequence, describe expected and actual behavior, and

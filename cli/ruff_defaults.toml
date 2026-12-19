@@ -1,0 +1,13 @@
+# Defaults for projects without Ruff settings. The repository's ruff.toml extends this.
+line-length = 88
+target-version = "py311"
+
+[lint]
+select = [
+    "E", "F", "I", "UP", "B", "SIM",
+    "C4", "RUF", "PERF", "PIE", "FURB", "RET", "PTH", "TID", "BLE", "ASYNC",
+]
+# PERF401 pushes list-comprehensions over append-loops; for multi-line f-string
+# report builders an explicit append loop reads better, so silence just that one.
+# ASYNC109 and ASYNC240 only suggest replacing asyncio with trio or anyio.
+ignore = ["PERF401", "ASYNC109", "ASYNC240"]

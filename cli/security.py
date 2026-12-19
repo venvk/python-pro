@@ -3,7 +3,20 @@
 
 from __future__ import annotations
 
-from ast import Assign, Attribute, Call, Constant, Module, Name, expr, parse, walk
+from ast import (
+    AnnAssign,
+    Assign,
+    Attribute,
+    Call,
+    Constant,
+    Import,
+    ImportFrom,
+    Module,
+    Name,
+    expr,
+    parse,
+    walk,
+)
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -40,14 +53,30 @@ class SecurityScanner:
     __slots__: tuple[str, ...] = ()
 
     @staticmethod
-    def _dotted(node: Call) -> tuple[str, str]:
-        """Return (owner, name) for a call target; owner is '' if not attribute."""
+    def _origins(tree: Module) -> dict[str, tuple[str, str]]:
+        """Map local names to the (module, name) they were imported from."""
+        origins: dict[str, tuple[str, str]] = {}
+        for node in walk(tree):
+            match node:
+                case ImportFrom(module=str() as module, names=names):
+                    for alias in names:
+                        origins[alias.asname or alias.name] = (module, alias.name)
+                case Import(names=names):
+                    for alias in names:
+                        origins[alias.asname or alias.name] = (alias.name, "")
+                case _:
+                    pass
+        return origins
+
+    @staticmethod
+    def _dotted(node: Call, origins: dict[str, tuple[str, str]]) -> tuple[str, str]:
+        """Return the (module, name) a call resolves to; module is '' for builtins."""
         target: expr = node.func
         if isinstance(target, Attribute):
-            owner: str = target.value.id if isinstance(target.value, Name) else ""
-            return owner, target.attr
+            owner: str = target.value.id if isinstance(target.value, Name) else "?"
+            return origins.get(owner, (owner, ""))[0], target.attr
         if isinstance(target, Name):
-            return "", target.id
+            return origins.get(target.id, ("", target.id))
         return "", ""
 
     @staticmethod
@@ -65,28 +94,33 @@ class SecurityScanner:
         return False
 
     @staticmethod
-    def _is_secret_assign(node: Assign) -> bool:
+    def _is_secret_assign(node: Assign | AnnAssign) -> bool:
         """True when a non-empty string literal is assigned to a secret-named target."""
-        value: expr = node.value
+        value: expr | None = node.value
         if not (isinstance(value, Constant) and isinstance(value.value, str)):
             return False
         if not value.value:
             return False
         target: expr
-        for target in node.targets:
+        for target in node.targets if isinstance(node, Assign) else [node.target]:
             name: str = target.id.lower() if isinstance(target, Name) else ""
             if any(part in name for part in _SECRET_NAMES):
                 return True
         return False
 
     @classmethod
-    def _check_call(cls, node: Call, out: list[SecurityFinding]) -> None:
+    def _check_call(
+        cls,
+        node: Call,
+        origins: dict[str, tuple[str, str]],
+        out: list[SecurityFinding],
+    ) -> None:
         """Append findings for a single call node."""
         owner: str
         name: str
-        owner, name = cls._dotted(node)
+        owner, name = cls._dotted(node, origins)
         match (owner, name):
-            case (_, call) if call in _EVAL_CALLS:
+            case ("" | "builtins", call) if call in _EVAL_CALLS:
                 out.append(
                     SecurityFinding(
                         node.lineno,
@@ -138,12 +172,17 @@ class SecurityScanner:
             )
 
     @classmethod
-    def _inspect(cls, node: object, out: list[SecurityFinding]) -> None:
+    def _inspect(
+        cls,
+        node: object,
+        origins: dict[str, tuple[str, str]],
+        out: list[SecurityFinding],
+    ) -> None:
         """Append findings for one AST node."""
         match node:
             case Call():
-                cls._check_call(node, out)
-            case Assign() if cls._is_secret_assign(node):
+                cls._check_call(node, origins, out)
+            case Assign() | AnnAssign() if cls._is_secret_assign(node):
                 out.append(
                     SecurityFinding(
                         node.lineno,
@@ -162,13 +201,14 @@ class SecurityScanner:
         if tree is None:
             path: Path = Path(file_path)
             try:
-                tree = parse(path.read_text(), str(path))
+                tree = parse(path.read_text(encoding="utf-8"), str(path))
             except (OSError, SyntaxError):
                 return []
         out: list[SecurityFinding] = []
+        origins: dict[str, tuple[str, str]] = cls._origins(tree)
         node: object
         for node in walk(tree):
-            cls._inspect(node, out)
+            cls._inspect(node, origins, out)
         out.sort(key=lambda f: f.line)
         return out
 

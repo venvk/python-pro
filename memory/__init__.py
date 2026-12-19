@@ -3,20 +3,21 @@
 
 from __future__ import annotations
 
+from contextlib import suppress
 from datetime import UTC, datetime
 from json import dumps, loads
+from os import getpid
 from pathlib import Path
 from typing import Final
 
-MEMORY_DIR: Final[Path] = Path(__file__).parent
-PATTERNS_FILE: Final[Path] = MEMORY_DIR / "patterns.json"
+# Outside the plugin folder, which every update replaces.
+PATTERNS_FILE: Final[Path] = Path.home() / ".cache" / "python-pro" / "patterns.json"
 
 
 class PatternStorage:
     """Stores and retrieves learned error patterns."""
 
     __slots__: tuple[str, ...] = ()
-    _cache: dict[str, dict[str, object]] | None = None
 
     @staticmethod
     def _as_int(value: object) -> int:
@@ -25,22 +26,23 @@ class PatternStorage:
 
     @classmethod
     def _load(cls) -> dict[str, dict[str, object]]:
-        """Load patterns from JSON file (cached in memory)."""
-        if cls._cache is not None:
-            return cls._cache
-        if PATTERNS_FILE.exists():
-            cls._cache = loads(PATTERNS_FILE.read_text())
-            return cls._cache
-        cls._cache = {}
-        return cls._cache
+        """Load patterns; an absent or damaged file counts as no patterns."""
+        try:
+            data: object = loads(PATTERNS_FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
 
     @classmethod
     def _save(cls, patterns: dict[str, dict[str, object]]) -> None:
-        """Save patterns to JSON file."""
-        cls._cache = patterns
-        PATTERNS_FILE.write_text(
-            dumps(patterns, indent=2, ensure_ascii=False),
-        )
+        """Replace the patterns file in one step: several sessions may share it."""
+        with suppress(OSError):
+            PATTERNS_FILE.parent.mkdir(parents=True, exist_ok=True)
+            partial: Path = PATTERNS_FILE.with_suffix(f".{getpid()}.tmp")
+            partial.write_text(
+                dumps(patterns, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
+            partial.replace(PATTERNS_FILE)
 
     @classmethod
     def record_batch(cls, records: list[dict[str, object]]) -> None:
@@ -73,39 +75,6 @@ class PatternStorage:
         cls._save(patterns)
 
     @staticmethod
-    def record(
-        linter: str,
-        code: str,
-        message: str,
-        fix: str,
-        file_path: str = "",
-        line: int = 0,
-    ) -> dict[str, object]:
-        """Record an error pattern for learning."""
-        patterns: dict[str, dict[str, object]] = PatternStorage._load()
-        key: str = f"{linter}:{code}"
-
-        entry: dict[str, object]
-        if key in patterns:
-            entry = patterns[key]
-            entry["count"] = PatternStorage._as_int(entry["count"]) + 1
-            entry["last_seen"] = datetime.now(UTC).isoformat()
-        else:
-            entry = {
-                "linter": linter,
-                "code": code,
-                "message": message,
-                "fix": fix,
-                "count": 1,
-                "first_seen": datetime.now(UTC).isoformat(),
-                "last_seen": datetime.now(UTC).isoformat(),
-            }
-            patterns[key] = entry
-
-        PatternStorage._save(patterns)
-        return entry
-
-    @staticmethod
     def get_frequent(min_count: int = 3) -> list[dict[str, object]]:
         """Get patterns seen at least min_count times."""
         patterns: dict[str, dict[str, object]] = PatternStorage._load()
@@ -114,24 +83,3 @@ class PatternStorage:
             for entry in patterns.values()
             if PatternStorage._as_int(entry["count"]) >= min_count
         ]
-
-    @staticmethod
-    def get_all() -> dict[str, dict[str, object]]:
-        """Get all stored patterns."""
-        return PatternStorage._load()
-
-    @staticmethod
-    def format_for_skill() -> str:
-        """Format frequent patterns as markdown for SKILL.md."""
-        frequent: list[dict[str, object]] = PatternStorage.get_frequent(3)
-        if not frequent:
-            return ""
-
-        lines: list[str] = ["## Frequent Error Patterns\n"]
-        p: dict[str, object]
-        for p in sorted(frequent, key=lambda x: -PatternStorage._as_int(x["count"])):
-            lines.append(
-                f"- `{p['linter']}` {p['code']}: {p['message']} "
-                f"(fix: {p['fix']}, seen {p['count']}x)",
-            )
-        return "\n".join(lines)

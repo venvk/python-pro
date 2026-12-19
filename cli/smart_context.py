@@ -28,20 +28,6 @@ from cli.pipeline import DeterministicPipeline
 from cli.security import SecurityFinding
 from cli.validator import ValidationIssue
 
-# Module-level cache for CodeGraph (avoids reloading JSON on every build).
-_graph_cache: CodeGraph | None = None
-_graph_cache_root: Path | None = None
-
-
-def _get_graph(root: Path) -> CodeGraph:
-    """Get cached CodeGraph or load from disk."""
-    global _graph_cache, _graph_cache_root
-    if _graph_cache is not None and _graph_cache_root == root:
-        return _graph_cache
-    _graph_cache = CodeGraph.load(root=root)
-    _graph_cache_root = root
-    return _graph_cache
-
 
 @dataclass(slots=True)
 class SmartContext:
@@ -103,11 +89,14 @@ class SmartContext:
 
         # Missing annotations (count only).
         if self.annotations:
-            parts.append(f"  ann: {len(self.annotations)} missing")
+            names: str = ", ".join(f"{a.name} L{a.line}" for a in self.annotations[:5])
+            parts.append(f"  ann({len(self.annotations)}): {names}")
 
         # Dependencies.
         if self.deps:
-            dep_list: str = ", ".join(d.module for d in self.deps[:3])
+            dep_list: str = ", ".join(
+                f"{d.module} L{d.line} (consider {d.suggestion})" for d in self.deps[:3]
+            )
             parts.append(f"  dep: {dep_list}")
 
         # Graph context.
@@ -129,10 +118,6 @@ class SmartContext:
             refs = "; ".join(r.to_compact() for r in sorted_refs[:3])
             parts.append(f"  refactor: {refs}")
 
-        # Delta info (only when there are changes).
-        if self.delta and self.delta.has_changes:
-            parts.append(f"  delta: {self.delta.to_compact()}")
-
         # Test result.
         if self.test_result:
             parts.append(f"  tests: {self.test_result}")
@@ -148,6 +133,7 @@ class SmartContext:
             error_rules: list[str] = [
                 i.rule for i in self.issues if i.severity == "error"
             ]
+            error_rules = list(dict.fromkeys(error_rules))
             if error_rules:
                 actions.append(f"Fix rule violations: {', '.join(error_rules[:3])}")
         if self.security:
@@ -161,10 +147,6 @@ class SmartContext:
                 f"Check {len(self.affected)} dependent file(s): "
                 + ", ".join(Path(a).name for a in self.affected[:3])
             )
-        if self.refactor_suggestions:
-            top = sorted(self.refactor_suggestions, key=lambda r: -r.confidence)[:3]
-            for s in top:
-                actions.append(f"Refactor: {s.description}")
         return actions
 
 
@@ -174,9 +156,9 @@ class SmartContextBuilder:
     __slots__: tuple[str, ...] = ()
 
     @staticmethod
-    async def build(file_path: str) -> SmartContext:
+    async def build(file_path: str, *, keep_imports: bool = False) -> SmartContext:
         """Run all checks and build compact context."""
-        result = await DeterministicPipeline.run(file_path)
+        result = await DeterministicPipeline.run(file_path, keep_imports=keep_imports)
         ctx = SmartContext(
             file=file_path,
             clean=result.residual_count == 0,
@@ -218,9 +200,7 @@ class SmartContextBuilder:
 
         # Graph context (cached).
         try:
-            graph: CodeGraph = _get_graph(project_root(path))
-            if graph.update_file(file_path, structure_only=True):
-                graph.save()
+            graph: CodeGraph = CodeGraph.load(root=project_root(path))
             ctx.exports = graph.exports_of(file_path)
             ctx.affected = graph.affected_by(file_path)
         except (OSError, ValueError):

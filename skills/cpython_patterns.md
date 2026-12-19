@@ -97,7 +97,7 @@ def _format_result(data: bytes) -> Result:
     ...
 
 # CPython uses this pattern:
-# - public function → _private implementation
+# - public function, then _private implementation
 # - Keeps API surface minimal
 # - Internal functions can change without breaking API
 ```
@@ -213,12 +213,12 @@ from contextlib import contextmanager, asynccontextmanager
 @contextmanager
 def timer(label: str):
     """Measure execution time."""
-    import time
-    start = time.perf_counter()
+    from time import perf_counter
+    start = perf_counter()
     try:
         yield
     finally:
-        elapsed = time.perf_counter() - start
+        elapsed = perf_counter() - start
         print(f"{label}: {elapsed:.3f}s")
 
 # Usage:
@@ -350,11 +350,11 @@ class Cache:
 
 ## Banned Anti-patterns
 
-- `lambda x: ...` → named function with docstring
-- Bare `except:` → `except Exception:` at minimum
-- `isinstance(x, (A, B, C))` → `match/case` for 3+ branches
-- Mutable default arguments → `None` + factory
-- Global mutable state → class with `__slots__`
-- `print()` for logging → `logging.getLogger()`
-- Hardcoded paths → `Path(__file__).parent / "data"`
-- `import *` → explicit `from x import y`
+- `lambda x: ...`: named function with docstring
+- Bare `except:` or `except Exception:`: catch the specific exception
+- `isinstance(x, (A, B, C))`: `match/case` for 3+ branches
+- Mutable default arguments: `None` + factory
+- Global mutable state: class with `__slots__`
+- `print()` for logging: `logging.getLogger()`
+- Hardcoded paths: `Path(__file__).parent / "data"`
+- `import *`: explicit `from x import y`

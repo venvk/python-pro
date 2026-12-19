@@ -7,6 +7,7 @@ from asyncio import run, to_thread
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as package_version
 from json import dumps
+from pathlib import Path
 
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
@@ -15,6 +16,7 @@ from mcp.types import TextContent, Tool
 from cli.codegen import CodeGenEngine
 from cli.codegraph import CodeGraph
 from cli.codemods import CodeFormatter, CodemodEngine, DeadCodeAnalyzer, ImportSorter
+from cli.constants import project_root
 from cli.deps import StdlibFirstChecker
 from cli.metrics import ComplexityAnalyzer
 from cli.optimizations import (
@@ -56,15 +58,24 @@ def _package_version() -> str:
 
 
 app: Server = Server("python-pro", version=_package_version())
-_graph: CodeGraph | None = None
 
 
-def _get_graph() -> CodeGraph:
-    """Get or build the code graph (cached per session)."""
-    global _graph
-    if _graph is None:
-        _graph = CodeGraph.load()
-    return _graph
+def _get_graph(file_path: str) -> CodeGraph:
+    """Load the up-to-date graph of the project that contains a file."""
+    return CodeGraph.load(root=project_root(Path(file_path)))
+
+
+def _bandit_report(file_path: str) -> str:
+    """Run Bandit and format what it found."""
+    result = PreCommitFixer.fix_security(file_path)
+    if result.errors:
+        raise ValueError("; ".join(result.errors))
+    if not result.skipped:
+        return f"{file_path}: Bandit found no issues"
+    return "\n".join(
+        [f"{file_path}: Bandit found {len(result.skipped)} issue(s)"]
+        + [f"  {issue}" for issue in result.skipped]
+    )
 
 
 @app.list_tools()
@@ -214,7 +225,7 @@ async def call_tool(
 
         case "deps_of":
             file_path = str(arguments["file_path"])
-            graph: CodeGraph = _get_graph()
+            graph: CodeGraph = _get_graph(file_path)
             deps: list[str] = graph.deps_of(file_path)
             if deps:
                 text = f"{file_path} imports:\n" + "\n".join(f"  {d}" for d in deps)
@@ -224,7 +235,7 @@ async def call_tool(
 
         case "dependents_of":
             file_path = str(arguments["file_path"])
-            graph = _get_graph()
+            graph = _get_graph(file_path)
             rels: list[str] = graph.dependents_of(file_path)
             if rels:
                 lines = [f"{file_path} is imported by:"]
@@ -237,14 +248,14 @@ async def call_tool(
         case "graph_of":
             file_path = str(arguments["file_path"])
             depth: int = MCPTools._as_int(arguments.get("depth", 1), 1)
-            graph = _get_graph()
+            graph = _get_graph(file_path)
             subgraph: dict[str, object] = graph.graph_of(file_path, depth)
             text = dumps(subgraph, indent=2, ensure_ascii=False)
             return [TextContent(type="text", text=text)]
 
         case "exports_of":
             file_path = str(arguments["file_path"])
-            graph = _get_graph()
+            graph = _get_graph(file_path)
             exports: list[str] = graph.exports_of(file_path)
             if exports:
                 text = f"{file_path} exports:\n" + "\n".join(f"  {e}" for e in exports)
@@ -254,7 +265,7 @@ async def call_tool(
 
         case "affected_by":
             file_path = str(arguments["file_path"])
-            graph = _get_graph()
+            graph = _get_graph(file_path)
             affected: list[str] = graph.affected_by(file_path)
             if affected:
                 lines = [f"Changing {file_path} affects:"]
@@ -266,16 +277,15 @@ async def call_tool(
 
         case "graph_summary":
             file_path = str(arguments["file_path"])
-            graph = _get_graph()
+            graph = _get_graph(file_path)
             text = graph.summary(file_path)
             return [TextContent(type="text", text=text)]
 
         case "rebuild_graph":
-            global _graph
-            _graph = CodeGraph()
-            _graph.build()
-            _graph.save()
-            text = f"Graph rebuilt: {len(_graph.to_dict())} files indexed"
+            graph = CodeGraph()
+            graph.build()
+            graph.save()
+            text = f"Graph rebuilt: {len(graph.to_dict())} files indexed"
             return [TextContent(type="text", text=text)]
 
         case "smart_context":
@@ -406,9 +416,7 @@ async def call_tool(
 
         case "security_scan_bandit":
             file_path = str(arguments["file_path"])
-            text = "Built-in AST check (Bandit not run)\n" + SecurityScanner.scan(
-                file_path
-            )
+            text = await to_thread(_bandit_report, file_path)
             return [TextContent(type="text", text=text)]
 
         case "sort_imports":

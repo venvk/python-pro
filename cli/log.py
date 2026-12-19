@@ -3,23 +3,35 @@
 
 from __future__ import annotations
 
-import json
-import logging
-import sys
-import time
+from json import dumps
+from logging import (
+    DEBUG,
+    WARNING,
+    FileHandler,
+    Filter,
+    Formatter,
+    Logger,
+    LogRecord,
+    StreamHandler,
+    getLogger,
+)
 from pathlib import Path
+from sys import stderr
+from time import perf_counter_ns
 from typing import Final
 
 _LOG_DIR: Final[Path] = Path.home() / ".cache" / "python-pro" / "logs"
 _LOG_FILE: Final[Path] = _LOG_DIR / "python-pro.log"
 _JSON_LOG_FILE: Final[Path] = _LOG_DIR / "python-pro.jsonl"
-_LEVEL: Final[int] = logging.DEBUG
+_LEVEL: Final[int] = DEBUG
 
 
-class JsonFormatter(logging.Formatter):
+class JsonFormatter(Formatter):
     """JSON log formatter for machine parsing."""
 
-    def format(self, record: logging.LogRecord) -> str:
+    __slots__: tuple[str, ...] = ()
+
+    def format(self, record: LogRecord) -> str:
         log_entry: dict[str, object] = {
             "ts": record.created,
             "level": record.levelname,
@@ -36,22 +48,24 @@ class JsonFormatter(logging.Formatter):
         # Add extra fields.
         if hasattr(record, "extra_data"):
             log_entry["data"] = record.extra_data
-        return json.dumps(log_entry, ensure_ascii=False, default=str)
+        return dumps(log_entry, ensure_ascii=False, default=str)
 
 
-class PerfFilter(logging.Filter):
+class PerfFilter(Filter):
     """Filter that adds performance timestamp to log records."""
 
-    def filter(self, record: logging.LogRecord) -> bool:
-        record.perf_ts = time.perf_counter_ns()  # type: ignore[attr-defined]
+    __slots__: tuple[str, ...] = ()
+
+    def filter(self, record: LogRecord) -> bool:
+        record.perf_ts = perf_counter_ns()  # type: ignore[attr-defined]
         return True
 
 
-def setup_logging() -> logging.Logger:
+def setup_logging() -> Logger:
     """Configure logging for the python-pro plugin."""
     _LOG_DIR.mkdir(parents=True, exist_ok=True)
 
-    logger: logging.Logger = logging.getLogger("python-pro")
+    logger: Logger = getLogger("python-pro")
     logger.setLevel(_LEVEL)
 
     # Avoid duplicate handlers.
@@ -61,7 +75,7 @@ def setup_logging() -> logging.Logger:
     logger.addFilter(PerfFilter())
 
     # JSON file handler — structured logs for machine parsing.
-    json_handler: logging.FileHandler = logging.FileHandler(
+    json_handler: FileHandler = FileHandler(
         _JSON_LOG_FILE,
         encoding="utf-8",
         delay=True,
@@ -71,13 +85,13 @@ def setup_logging() -> logging.Logger:
     logger.addHandler(json_handler)
 
     # Human-readable file handler — full debug output.
-    file_handler: logging.FileHandler = logging.FileHandler(
+    file_handler: FileHandler = FileHandler(
         _LOG_FILE,
         encoding="utf-8",
         delay=True,
     )
     file_handler.setLevel(_LEVEL)
-    file_fmt: logging.Formatter = logging.Formatter(
+    file_fmt: Formatter = Formatter(
         "%(asctime)s [%(levelname)s] %(name)s.%(funcName)s:%(lineno)d %(message)s",
         datefmt="%H:%M:%S",
     )
@@ -85,9 +99,9 @@ def setup_logging() -> logging.Logger:
     logger.addHandler(file_handler)
 
     # Stderr handler — warnings and above only.
-    stderr_handler: logging.StreamHandler = logging.StreamHandler(sys.stderr)
-    stderr_handler.setLevel(logging.WARNING)
-    stderr_fmt: logging.Formatter = logging.Formatter(
+    stderr_handler: StreamHandler = StreamHandler(stderr)
+    stderr_handler.setLevel(WARNING)
+    stderr_fmt: Formatter = Formatter(
         "[python-pro] %(levelname)s: %(message)s",
     )
     stderr_handler.setFormatter(stderr_fmt)
@@ -96,14 +110,14 @@ def setup_logging() -> logging.Logger:
     return logger
 
 
-def get_logger(name: str) -> logging.Logger:
+def get_logger(name: str) -> Logger:
     """Get a child logger under python-pro namespace."""
     setup_logging()  # ensure configured
-    return logging.getLogger(f"python-pro.{name}")
+    return getLogger(f"python-pro.{name}")
 
 
 def log_event(
-    logger: logging.Logger,
+    logger: Logger,
     level: int,
     message: str,
     **kwargs: object,
@@ -128,4 +142,4 @@ def log_event(
 
 
 # Module-level logger — import this anywhere.
-log: Final[logging.Logger] = setup_logging()
+log: Final[Logger] = setup_logging()

@@ -1,58 +1,69 @@
 ---
-description: "Production Python 3.11+ standard — strict typing, __slots__, exact-name imports, match/case, security hygiene"
+description: "Production Python 3.11+ standard: strict typing, SOLID design, __slots__, exact imports, safe concurrency, low-level dependencies"
 ---
 
-# Python Pro Rules
+# Python Pro rules
 
-## BANNED — Never generate these
+Production Python 3.11+ standard. Keep existing behavior and use the smallest change that works.
 
-- `import json` / `import asyncio` / `import os` — ALWAYS: `from json import loads`, `from asyncio import run`, `from os import environ`
-- `from typing import Any` / `Optional` — use `str | None` for nullable, precise types otherwise
-- `import x` (full module imports) — always `from x import y` (exact names)
-- `== None` / `== True` — use `is None` / `is True` or truthiness
-- `except:` / `except Exception:` — catch specific exceptions
-- `def f(x=[])` — mutable default args, use `None` + in-body init
-- `eval` / `exec` / `shell=True` / `pickle.loads` on untrusted data
-- `assert` outside tests — `-O` strips it, raise explicitly instead
+## Types
 
-## REQUIRED — Always generate these
+- Annotate every parameter, return value, variable and attribute: `x: int = 1`.
+- No `Any`, `Optional` or `Union`. Write `str | None`. Narrow `object` before use.
+- Parametrize every generic: `list[str]`, never a bare `list`. Use generics when one shape
+  serves several types.
+- Nest types at most 3 levels deep. Name the inner part with a type alias, dataclass or
+  `TypedDict`.
 
-- Shebang + path comment on every `.py` file: `#!/usr/bin/env python3` / `# filename.py — description.`
-- `from __future__ import annotations` at top
-- Type annotations on ALL variables, parameters, returns: `x: int = 1`, `def f(x: str) -> int:`
-- `__slots__` on ALL classes: `class Foo: __slots__ = ("x",)`
-- `match/case` over `if/elif` for 3+ branches
-- `ClassVar` for class constants, `UPPER_SNAKE_CASE` for module constants
-- Docstrings: one-line imperative on public API only (PEP 257)
-- `dataclass(slots=True)` for data containers
-- `is None` / `is not None` — never `==` comparison for None
+## Imports and files
 
-## Style
+- Exact names only: `from json import loads`, never `import json` or `from x import *`.
+- Imports at the top of the file: standard library, third-party, local.
+- Start each file with `#!/usr/bin/env python3`, a path comment such as
+  `# package/name.py — Purpose.` and `from __future__ import annotations`.
+- 88 characters per line. `snake_case` functions, `PascalCase` classes, `HTTPClient` rather
+  than `HttpClient`. `pathlib` over `os.path`.
+- One-line imperative docstrings on public classes and functions only.
 
-- 88 char max line length
-- `snake_case` for functions/vars, `PascalCase` for classes
-- Acronyms fully capped: `HTTPClient`, not `HttpClient`
-- `pathlib` over `os.path`
-- Imports: stdlib → third-party → local (blank-line separated)
-- No wildcard `from x import *`
+## Classes and design
+
+- `__slots__` on every class, `@dataclass(slots=True)` for records, `ClassVar` for class
+  constants, `UPPER_SNAKE_CASE` for module constants.
+- SOLID: one responsibility per class and function, small `Protocol` interfaces, collaborators
+  passed in rather than constructed, subclasses that honour their base's contract.
+- Composition over inheritance. DRY for knowledge, KISS and YAGNI for everything else: no
+  abstraction with a single implementation and a single caller.
+- `match/case` for three or more branches. Guard clauses over nesting.
+
+## Correctness
+
+- `is None`, never `== None`. Keep valid zero, `False` and empty values.
+- No mutable default arguments. No `assert` outside tests. `Decimal` for money.
+- Catch specific exceptions and keep the cause with `raise ... from exc`.
+
+## Concurrency
+
+- `asyncio` for many waits, threads for blocking libraries, `ProcessPoolExecutor` for
+  CPU-bound Python, an event loop with a process pool for both. Sequential when nothing is
+  gained.
+- Never block the event loop. Bound the fan-out, set timeouts, use `TaskGroup`.
+- Guard state shared between threads with a lock, or pass it through a bounded queue.
+
+## Libraries
+
+- The library that the user names or the project already uses always wins.
+- Otherwise propose the lowest level that fits, in every field: the standard library
+  (`socket`, `asyncio` streams, `sqlite3`), then a thin fast package (`httpx`, `asyncpg`,
+  `msgspec`), then a toolkit, then a framework or ORM. Say what the choice buys.
+- Never hand-write cryptography, TLS, HTTP parsing or SQL escaping.
 
 ## Security
 
-- `secrets` (not `random`) for tokens
-- `hashlib.sha256+` (never `md5`/`sha1`) for security hashing
-- Parameterised SQL only — no f-string queries
-- `tempfile.mkstemp` (never `mktemp`)
-- No hardcoded paths — use `Path(__file__).parent`
+- No `eval`, `exec`, `shell=True` or `pickle.loads` on untrusted data.
+- `secrets` for tokens, SHA-256 or stronger for hashes, parameterized SQL, `mkstemp`.
+- No credentials or machine-specific paths in source.
 
-## Testing
+## Tests
 
-- `pytest` + `pytest-asyncio`
-- Test every public function against empty/None/wrong-type/boundary inputs
-
-## Architecture
-
-- `cli/` — single core powering CLI, MCP server, and hooks
-- `skills/python-pro/SKILL.md` defines the full standard. Prefer `T | None` for nullable values.
-- Post-edit fixes files in place through codemods → Ruff → Black → codemods, then checks Ruff and internal rules. Run type checks separately.
-- `PYTHON_PRO_NO_CACHE=1` forces fresh checks. `PYTHON_PRO_UNSAFE_FIXES=1` enables Ruff's unsafe fixes. Only `PYTHON_PRO_RUN_ON_EDIT=1` enables script execution on edit. Set `PYTHON_PRO_ADD_SLOTS=1` to insert `__slots__` automatically. Both options are off by default.
-- `skills/*.md` — rule data, not loadable skills
+- `pytest` and `pytest-asyncio`. Cover absent, empty, zero, invalid and boundary values, and
+  every raised exception.

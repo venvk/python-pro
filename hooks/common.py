@@ -10,16 +10,7 @@ from sys import path as _sys_path
 _ROOT: Path = Path(__file__).resolve().parent.parent
 _sys_path.insert(0, str(_ROOT))
 
-from typing import Final  # noqa: E402
-
-from cli.constants import IGNORED_DIRS  # noqa: E402
-
-IGNORED_PARTS: Final[frozenset[str]] = IGNORED_DIRS | frozenset(
-    {
-        "env",
-        "site-packages",
-    }
-)
+from cli.constants import is_ignored  # noqa: E402
 
 
 def get_target(payload: dict[str, object], require_exists: bool = False) -> Path | None:
@@ -36,7 +27,7 @@ def get_target(payload: dict[str, object], require_exists: bool = False) -> Path
     if not isinstance(raw, str) or not raw.endswith(".py"):
         return None
     path: Path = Path(raw)
-    if any(part in IGNORED_PARTS for part in path.parts):
+    if is_ignored(path):
         return None
     if require_exists and not path.exists():
         return None

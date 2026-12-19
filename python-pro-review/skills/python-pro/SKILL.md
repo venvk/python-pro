@@ -17,6 +17,8 @@ depends on. Follow the project's Python version and local conventions.
   Preserve valid zero, false and empty values. Keep monetary amounts as `Decimal`.
 - Prefer exact imports at module scope. Use `ClassVar` for shared constants and
   slotted records for fixed fields when callers do not add attributes.
+- Parametrize generics and nest types at most three levels deep. Name a deeper shape
+  with a type alias, dataclass or `TypedDict`.
 
 For a timeout where zero means immediate expiry, default only the missing value.
 
@@ -29,13 +31,22 @@ def effective_timeout(seconds: float | None) -> float:
 Check `None`, zero and a positive fractional value. If a negative timeout has
 no defined meaning, establish the expected behavior with the caller first.
 
-Check `None`, zero and a positive fractional value. If a negative timeout has
-no defined meaning, establish the expected behavior with the caller first.
+## Design and libraries
+
+- Give each function and class one reason to change. Pass clients, clocks and
+  repositories in as small `Protocol` types. Prefer composition to inheritance.
+- Build only what the task needs. One implementation with one caller needs no interface.
+- Use the library that the user names or the project already has. With no choice made,
+  propose the lowest level that fits: the standard library, then a thin package such
+  as `httpx` or `asyncpg`, then a framework. Say what the choice buys.
 
 ## Failures and resource use
 
 - Catch the specific errors a function can handle. Preserve the original cause
   when translating an exception. Keep cleanup on every exit path.
+- Use asyncio for many waits, threads for blocking libraries and processes for
+  CPU-bound Python. Keep blocking calls off the event loop. Protect state shared between
+  threads.
 - Bound concurrent work at the point where resources are acquired. Check that
   cancellation releases each resource and leaves no unobserved child task.
 - For a refactor, compare observable behavior at the public boundary. For a bug

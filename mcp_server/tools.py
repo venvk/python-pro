@@ -24,7 +24,13 @@ from cli.profiler import (
 from cli.runner import TestRunner
 from cli.runtime import FileRunner, RuntimeExecutor, RuntimeProfile
 from cli.smart_context import SmartContextBuilder
-from cli.type_analyzer import FileAnalysis, TypeAnalyzer, generate_docstring
+from cli.type_analyzer import (
+    FileAnalysis,
+    FunctionInfo,
+    TypeAnalyzer,
+    format_signature,
+    generate_docstring,
+)
 from cli.validator import PythonProValidator, ValidationReport
 from memory import PatternStorage
 
@@ -146,7 +152,7 @@ class MCPTools:
         """Check syntax of a file."""
         try:
             compile(
-                Path(file_path).read_text(),
+                Path(file_path).read_text(encoding="utf-8"),
                 file_path,
                 "exec",
             )
@@ -237,52 +243,31 @@ class MCPTools:
                 lines.append(f"  {cls.name} (line {cls.line})")
                 method: object
                 for method in cls.methods:
-                    args_str: str = ", ".join(
-                        [
-                            f"{a[0]}: {a[1]}"
-                            for a in method.args
-                            if a[0] not in ("self", "cls")
-                        ]
-                    )
-                    lines.append(
-                        f"    {method.name}({args_str}) -> {method.return_type}"
-                    )
+                    lines.append(f"    {format_signature(method)}")
 
         if analysis.functions:
             lines.append("Functions:")
             func: object
             for func in analysis.functions:
-                args_str = ", ".join(
-                    [
-                        f"{a[0]}: {a[1]}"
-                        for a in func.args
-                        if a[0] not in ("self", "cls")
-                    ]
-                )
-                lines.append(f"  {func.name}({args_str}) -> {func.return_type}")
+                lines.append(f"  {format_signature(func)}")
 
         return "\n".join(lines)
 
     @staticmethod
     def generate_docstrings(file_path: str) -> str:
-        """Generate docstrings with type info for a file."""
+        """Draft docstrings for public functions and methods that lack one."""
         analysis: FileAnalysis = TypeAnalyzer.analyze(Path(file_path))
+        owned: list[tuple[str, FunctionInfo]] = [("", f) for f in analysis.functions]
+        for klass in analysis.classes:
+            owned.extend((f"{klass.name}.", method) for method in klass.methods)
 
-        lines: list[str] = []
-        func: object
-        for func in analysis.functions:
-            docstring: str = generate_docstring(func)
-            if docstring:
-                args_str: str = ", ".join(
-                    [a[0] for a in func.args if a[0] not in ("self", "cls")]
-                )
-                lines.append(f"def {func.name}({args_str}):")
-                lines.append('    """')
-                lines.append(f"    {docstring}")
-                lines.append('    """')
-                lines.append("")
-
-        return "\n".join(lines) if lines else "No docstrings to generate"
+        drafts: list[str] = [
+            f'{owner}{format_signature(func)}  (L{func.line})\n"""'
+            f'{generate_docstring(func)}\n"""'
+            for owner, func in owned
+            if not func.docstring and not func.name.startswith("_")
+        ]
+        return "\n\n".join(drafts) or f"{file_path}: no public docstrings missing"
 
     @staticmethod
     @mcp_cache(ttl=5.0)
@@ -389,7 +374,7 @@ class MCPTools:
         if actions:
             parts.append("Optimizations:")
             for a in actions:
-                parts.append(f"  → {a}")
+                parts.append(f"  next: {a}")
         return "\n".join(parts)
 
     @staticmethod

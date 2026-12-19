@@ -210,8 +210,8 @@ def analysis_tools() -> list[Tool]:
         Tool(
             name="refactor_suggestions",
             description=(
-                "Auto-detect refactoring opportunities: if→match, isinstance→match,"
-                " mutable defaults, try/except/pass→suppress, string concat in loop."
+                "Auto-detect refactoring opportunities: if or isinstance to match,"
+                " mutable defaults, try/except/pass to suppress, string concat in loop."
             ),
             inputSchema={
                 "type": "object",

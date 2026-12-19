@@ -1,14 +1,4 @@
-line-length = 88
-target-version = "py311"
-
-[lint]
-select = [
-    "E", "F", "I", "UP", "B", "SIM",
-    "C4", "RUF", "PERF", "PIE", "FURB", "RET", "PTH", "TID", "BLE",
-]
-# PERF401 pushes list-comprehensions over append-loops; for multi-line f-string
-# report builders an explicit append loop reads better, so silence just that one.
-ignore = ["PERF401"]
+extend = "cli/ruff_defaults.toml"
 
 [lint.per-file-ignores]
 # Hook/git scripts bootstrap sys.path before importing the plugin packages.

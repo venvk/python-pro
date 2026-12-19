@@ -3,9 +3,21 @@
 
 from __future__ import annotations
 
-import ast
-import difflib
+from ast import (
+    AsyncFunctionDef,
+    Attribute,
+    ClassDef,
+    Constant,
+    Expr,
+    FunctionDef,
+    Name,
+    Pass,
+    Store,
+    parse,
+    walk,
+)
 from dataclasses import dataclass, field
+from difflib import unified_diff
 from io import StringIO
 from os import environ
 from pathlib import Path
@@ -78,7 +90,7 @@ class CodemodEngine:
         old_lines = old.splitlines(keepends=True)
         new_lines = new.splitlines(keepends=True)
         return "".join(
-            difflib.unified_diff(
+            unified_diff(
                 old_lines,
                 new_lines,
                 fromfile=f"a/{file_path}",
@@ -195,16 +207,16 @@ class Codemods(SyntaxTransforms, ControlFlowTransforms):
     def _add_return_none(source: str, filename: str = "") -> tuple[str, list[str]]:
         """Add -> None to __init__ methods missing return type."""
         try:
-            tree = ast.parse(source)
+            tree = parse(source)
         except SyntaxError:
             return source, []
 
         lines = source.splitlines(keepends=True)
         changes: list[str] = []
 
-        for node in ast.walk(tree):
+        for node in walk(tree):
             if (
-                isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                isinstance(node, (FunctionDef, AsyncFunctionDef))
                 and node.name == "__init__"
                 and node.returns is None
             ):
@@ -242,7 +254,7 @@ class Codemods(SyntaxTransforms, ControlFlowTransforms):
 
         # Add `from contextlib import suppress` import.
         lines = source.splitlines(keepends=True)
-        new_lines = []
+        new_lines: list[str] = []
         import_added = False
 
         for line in lines:
@@ -261,21 +273,21 @@ class Codemods(SyntaxTransforms, ControlFlowTransforms):
         result = result.replace("contextlib.suppress(", "suppress(")
 
         if import_added:
-            return result, ["rewrote contextlib.suppress → suppress"]
+            return result, ["rewrote contextlib.suppress as suppress"]
         return source, []
 
     @staticmethod
     def remove_unused_imports(source: str) -> tuple[str, list[str]]:
         """Remove unused imports using autoflake."""
         try:
-            import autoflake
+            from autoflake import fix_code
 
-            result = autoflake.fix_code(
+            result = fix_code(
                 source,
                 remove_all_unused_imports=True,
                 remove_unused_variables=True,
             )
-            changes = []
+            changes: list[str] = []
             if result != source:
                 old_lines = set(source.splitlines())
                 new_lines = set(result.splitlines())
@@ -292,10 +304,10 @@ class Codemods(SyntaxTransforms, ControlFlowTransforms):
     def sort_imports(source: str) -> tuple[str, list[str]]:
         """Sort imports using isort."""
         try:
-            import isort
+            from isort import code
 
-            result = isort.code(source, profile="black")
-            changes = []
+            result = code(source, profile="black")
+            changes: list[str] = []
             if result != source:
                 changes.append("sorted imports")
             return result, changes
@@ -338,12 +350,12 @@ class Codemods(SyntaxTransforms, ControlFlowTransforms):
         return "".join(lines), ["future_annotations"]
 
     @staticmethod
-    def _class_body_insert_index(node: ast.ClassDef) -> int:
+    def _class_body_insert_index(node: ClassDef) -> int:
         """0-based line index to insert a slots line at (after any docstring)."""
         first = node.body[0]
         if (
-            isinstance(first, ast.Expr)
-            and isinstance(first.value, ast.Constant)
+            isinstance(first, Expr)
+            and isinstance(first.value, Constant)
             and isinstance(first.value.value, str)
         ):
             return first.end_lineno or first.lineno
@@ -355,7 +367,7 @@ class Codemods(SyntaxTransforms, ControlFlowTransforms):
         if environ.get("PYTHON_PRO_ADD_SLOTS") != "1":
             return source, []
         try:
-            tree = ast.parse(source)
+            tree = parse(source)
         except SyntaxError:
             return source, []
 
@@ -363,8 +375,8 @@ class Codemods(SyntaxTransforms, ControlFlowTransforms):
         changes: list[str] = []
         insertions: list[tuple[int, str]] = []
 
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.ClassDef):
+        for node in walk(tree):
+            if not isinstance(node, ClassDef):
                 continue
 
             # Skip dataclasses: @dataclass(slots=True) generates __slots__ itself,
@@ -373,24 +385,20 @@ class Codemods(SyntaxTransforms, ControlFlowTransforms):
                 continue
 
             methods = [
-                m
-                for m in node.body
-                if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef))
+                m for m in node.body if isinstance(m, (FunctionDef, AsyncFunctionDef))
             ]
             if len(methods) < 2 or any(m.decorator_list for m in methods):
                 continue
             if any(
-                not isinstance(
-                    item, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Expr, ast.Pass)
-                )
+                not isinstance(item, (FunctionDef, AsyncFunctionDef, Expr, Pass))
                 for item in node.body
             ):
                 continue
             if any(
-                isinstance(expr, ast.Attribute) and isinstance(expr.ctx, ast.Store)
+                isinstance(expr, Attribute) and isinstance(expr.ctx, Store)
                 for method in methods
                 if method.name != "__init__"
-                for expr in ast.walk(method)
+                for expr in walk(method)
             ):
                 continue
 
@@ -400,11 +408,11 @@ class Codemods(SyntaxTransforms, ControlFlowTransforms):
             for method in methods:
                 if method.name != "__init__":
                     continue
-                for stmt in ast.walk(method):
+                for stmt in walk(method):
                     if (
-                        isinstance(stmt, ast.Attribute)
-                        and isinstance(stmt.ctx, ast.Store)
-                        and isinstance(stmt.value, ast.Name)
+                        isinstance(stmt, Attribute)
+                        and isinstance(stmt.ctx, Store)
+                        and isinstance(stmt.value, Name)
                         and stmt.value.id == "self"
                         and stmt.attr not in seen
                     ):
@@ -435,7 +443,7 @@ class Codemods(SyntaxTransforms, ControlFlowTransforms):
 
         # Simple regex-like replacement.
         lines = result.splitlines(keepends=True)
-        new_lines = []
+        new_lines: list[str] = []
         for line in lines:
             stripped = line.strip()
             if stripped == "except:" or stripped == "except :":

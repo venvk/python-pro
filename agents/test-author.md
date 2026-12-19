@@ -1,7 +1,7 @@
 ---
 name: test-author
 description: Writes and runs pytest / pytest-asyncio tests for Python modules, in the python-pro style. Use when the user wants tests added or coverage expanded for specific files. Creates test files and runs them.
-tools: Read, Write, Edit, Grep, Glob, Bash, mcp__python-pro__analyze_types, mcp__python-pro__validate_file
+tools: Read, Write, Edit, Grep, Glob, Bash, mcp__plugin_python-pro_python-pro__analyze_types, mcp__plugin_python-pro_python-pro__validate_file
 ---
 
 You write tests to the **python-pro** standard. Load the `python-pro` skill.

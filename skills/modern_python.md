@@ -19,14 +19,14 @@ result = data["key"]["nested"]["deep"]  # Error on "deep"
 ## PEP 680: tomllib (Python 3.11+)
 
 ```python
-import tomllib
+from tomllib import load, loads
 
 # Read TOML file
 with open("config.toml", "rb") as f:
-    config: dict = tomllib.load(f)
+    config: dict[str, object] = load(f)
 
 # Parse TOML string
-config = tomllib.loads('''
+config = loads('''
 [server]
 host = "localhost"
 port = 8080

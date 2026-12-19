@@ -12,7 +12,7 @@ from typing import Protocol
 
 class UserFactory:
     @staticmethod
-    def create(platform: str, data: dict) -> User:
+    def create(platform: str, data: dict[str, object]) -> User:
         match platform:
             case "telegram":
                 return TelegramUser(**data)
@@ -70,14 +70,14 @@ class OldAPI:
         return b"raw data"
 
 class NewAPI:
-    def fetch(self) -> dict:
+    def fetch(self) -> dict[str, object]:
         return {"key": "value"}
 
 class APIAdapter:
     def __init__(self, old_api: OldAPI) -> None:
         self._api = old_api
 
-    def fetch(self) -> dict:
+    def fetch(self) -> dict[str, object]:
         raw = self._api.get_data()
         return {"key": raw.decode()}
 ```
@@ -193,7 +193,7 @@ class ProcessingState:
 - Lambdas stay one-line; name anything longer (lambdas can't be typed or tested).
 - One function = one logical action — split anything that decomposes into separate steps.
 - DRY hard — a function body that repeats another by ≥ 50% becomes one shared helper.
-- Big or repeated type annotations → a `type` alias or a generic, not inlined on the function.
+- Big or repeated type annotations: a `type` alias or a generic, not inlined on the function.
 
 ## Prime Directives (priority order)
 

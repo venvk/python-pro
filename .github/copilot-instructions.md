@@ -1,114 +1,65 @@
-# GitHub Copilot Instructions — python-pro
+# Python Pro rules
 
-This repo enforces a production Python 3.11+ standard. Follow these rules when generating code.
+Production Python 3.11+ standard. Keep existing behavior and use the smallest change that works.
 
-## Quick Reference
+## Types
 
-### Import Style (Exact-Name Only)
+- Annotate every parameter, return value, variable and attribute: `x: int = 1`.
+- No `Any`, `Optional` or `Union`. Write `str | None`. Narrow `object` before use.
+- Parametrize every generic: `list[str]`, never a bare `list`. Use generics when one shape
+  serves several types.
+- Nest types at most 3 levels deep. Name the inner part with a type alias, dataclass or
+  `TypedDict`.
 
-```python
-# WRONG
-import json
-import asyncio
-import os
-import httpx
+## Imports and files
 
-# CORRECT
-from json import loads, dumps
-from asyncio import run, gather
-from os import environ
-from httpx import AsyncClient, Client
-```
+- Exact names only: `from json import loads`, never `import json` or `from x import *`.
+- Imports at the top of the file: standard library, third-party, local.
+- Start each file with `#!/usr/bin/env python3`, a path comment such as
+  `# package/name.py — Purpose.` and `from __future__ import annotations`.
+- 88 characters per line. `snake_case` functions, `PascalCase` classes, `HTTPClient` rather
+  than `HttpClient`. `pathlib` over `os.path`.
+- One-line imperative docstrings on public classes and functions only.
 
-### Type Annotations (Mandatory on Everything)
+## Classes and design
 
-```python
-# WRONG
-def foo(x):
-    y = x + 1
-    return y
+- `__slots__` on every class, `@dataclass(slots=True)` for records, `ClassVar` for class
+  constants, `UPPER_SNAKE_CASE` for module constants.
+- SOLID: one responsibility per class and function, small `Protocol` interfaces, collaborators
+  passed in rather than constructed, subclasses that honour their base's contract.
+- Composition over inheritance. DRY for knowledge, KISS and YAGNI for everything else: no
+  abstraction with a single implementation and a single caller.
+- `match/case` for three or more branches. Guard clauses over nesting.
 
-# CORRECT
-def foo(x: int) -> int:
-    y: int = x + 1
-    return y
-```
+## Correctness
 
-### Banned Types
+- `is None`, never `== None`. Keep valid zero, `False` and empty values.
+- No mutable default arguments. No `assert` outside tests. `Decimal` for money.
+- Catch specific exceptions and keep the cause with `raise ... from exc`.
 
-- Use concrete types in place of `Any`. Narrow opaque `object` values before use.
-- NO `Optional[str]` — use `str | None`
-- NO `Union[X, Y]` — use `X | Y` (Python 3.10+)
+## Concurrency
 
-### Class Rules
+- `asyncio` for many waits, threads for blocking libraries, `ProcessPoolExecutor` for
+  CPU-bound Python, an event loop with a process pool for both. Sequential when nothing is
+  gained.
+- Never block the event loop. Bound the fan-out, set timeouts, use `TaskGroup`.
+- Guard state shared between threads with a lock, or pass it through a bounded queue.
 
-```python
-# WRONG
-class Foo:
-    MAX_SIZE = 100
+## Libraries
 
-# CORRECT
-class Foo:
-    __slots__ = ("x",)
-    MAX_SIZE: ClassVar[int] = 100
-```
+- The library that the user names or the project already uses always wins.
+- Otherwise propose the lowest level that fits, in every field: the standard library
+  (`socket`, `asyncio` streams, `sqlite3`), then a thin fast package (`httpx`, `asyncpg`,
+  `msgspec`), then a toolkit, then a framework or ORM. Say what the choice buys.
+- Never hand-write cryptography, TLS, HTTP parsing or SQL escaping.
 
-### File Header (Every .py File)
+## Security
 
-```python
-#!/usr/bin/env python3
-# filename.py — One-line description.
+- No `eval`, `exec`, `shell=True` or `pickle.loads` on untrusted data.
+- `secrets` for tokens, SHA-256 or stronger for hashes, parameterized SQL, `mkstemp`.
+- No credentials or machine-specific paths in source.
 
-from __future__ import annotations
-```
+## Tests
 
-### Comparisons
-
-- `is None` / `is not None` — never `== None`
-- `if flag:` / `if not flag:` — never `== True` / `== False`
-
-### match/case Over if/elif
-
-```python
-# PREFERRED for 3+ branches
-match command:
-    case "start":
-        start()
-    case "stop":
-        stop()
-    case "pause":
-        pause()
-```
-
-### Security
-
-- NEVER `eval()` / `exec()` on dynamic input
-- NEVER `subprocess` with `shell=True`
-- NEVER `pickle.loads` on untrusted data
-- Use `secrets` (not `random`) for tokens
-- Use `hashlib.sha256+` (never `md5`/`sha1`) for security
-
-### Testing
-
-- Use `pytest` + `pytest-asyncio`
-- Test every public function against empty/None/wrong-type/boundary inputs
-
-## Architecture
-
-- `cli/` — core package (CLI, MCP server, hooks share this code)
-- `skills/python-pro/SKILL.md` — authoritative rule set
-- `ruff.toml`, `mypy.ini` — linter configs
-- `requirements.txt` — pinned versions (don't relax them)
-
-## Running Checks
-
-Run from the plugin root with `.venv` active and the pinned dependencies installed.
-Post-edit and `cli fix` edit files in place. The default hook runs Ruff and internal checks.
-Set `PYTHON_PRO_NO_CACHE=1` to force fresh checks or `PYTHON_PRO_UNSAFE_FIXES=1` to enable
-Ruff's unsafe fixes. The edited script runs only with `PYTHON_PRO_RUN_ON_EDIT=1`. Set `PYTHON_PRO_ADD_SLOTS=1` to insert `__slots__` automatically. Both options are off by default.
-
-```bash
-PYTHONPATH=. python -m cli lint cli/models.py --linters ruff,mypy
-ruff check .
-mypy .
-```
+- `pytest` and `pytest-asyncio`. Cover absent, empty, zero, invalid and boundary values, and
+  every raised exception.

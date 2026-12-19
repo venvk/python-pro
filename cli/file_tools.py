@@ -2,10 +2,15 @@
 # cli/file_tools.py
 from __future__ import annotations
 
-import ast
-import difflib
 from dataclasses import dataclass, field
+from difflib import unified_diff
 from pathlib import Path
+from subprocess import run
+
+from vulture import Vulture
+
+from cli.codegraph import project_files
+from cli.constants import project_root
 
 
 @dataclass(slots=True)
@@ -53,45 +58,29 @@ class DeadCodeAnalyzer:
 
     @staticmethod
     def analyze(file_path: str) -> DeadCodeResult:
-        """Analyze file for dead code."""
+        """Find code in a file that nothing in its project uses."""
+        target: Path = Path(file_path).resolve()
         result = DeadCodeResult(file=file_path)
-
-        # Use vulture for dead code detection.
-        try:
-            from vulture import Vulture
-
-            v = Vulture()
-            v.scan_file(file_path)
-            dead = v.get_unused_code()
-
-            for item in dead:
-                if item.typ == "import":
-                    result.unused_imports.append(item.name)
-                elif item.typ in ("function", "method"):
-                    result.unused_functions.append(item.name)
-                elif item.typ == "class":
-                    result.unused_classes.append(item.name)
-                elif item.typ == "variable":
-                    result.unused_variables.append(item.name)
-        except ImportError:
-            pass
-
-        # AST-based unreachable code detection.
-        try:
-            source = Path(file_path).read_text(encoding="utf-8", errors="replace")
-            tree = ast.parse(source)
-            for node in ast.walk(tree):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    for i, stmt in enumerate(node.body):
-                        if i > 0 and isinstance(stmt, (ast.Return, ast.Raise)):
-                            prev = node.body[i - 1]
-                            if isinstance(prev, (ast.Return, ast.Raise)):
-                                result.unreachable_code.append(
-                                    f"L{stmt.lineno}: unreachable after return/raise"
-                                )
-        except (OSError, SyntaxError):
-            pass
-
+        # Scan the whole project: a function used only by another module is alive.
+        finder = Vulture()
+        finder.scavenge([target, *project_files(project_root(target))])
+        for item in finder.get_unused_code():
+            if Path(item.filename).resolve() != target:
+                continue
+            label: str = f"{item.name} (L{item.first_lineno})"
+            match item.typ:
+                case "import":
+                    result.unused_imports.append(label)
+                case "function" | "method" | "property":
+                    result.unused_functions.append(label)
+                case "class":
+                    result.unused_classes.append(label)
+                case "variable" | "attribute":
+                    result.unused_variables.append(label)
+                case "unreachable_code":
+                    result.unreachable_code.append(label)
+                case _:
+                    pass
         return result
 
 
@@ -119,25 +108,24 @@ class ImportSorter:
         """Sort imports in file."""
         try:
             source = Path(file_path).read_text(encoding="utf-8", errors="replace")
-            import isort
+            from isort import code
 
-            sorted_source = isort.code(source, profile="black")
+            sorted_source = code(source, profile="black")
 
             if sorted_source == source:
                 return ImportSortResult(file=file_path)
 
             old_lines = source.splitlines()
             new_lines = sorted_source.splitlines()
-            changed = sum(
-                1 for a, b in zip(old_lines, new_lines, strict=False) if a != b
-            )
+            old_lines_set: set[str] = set(old_lines)
+            changed = sum(line not in old_lines_set for line in new_lines) or 1
 
             result = ImportSortResult(file=file_path, sorted_count=changed)
             if not dry_run:
                 Path(file_path).write_text(sorted_source, encoding="utf-8")
 
             diff = "\n".join(
-                difflib.unified_diff(
+                unified_diff(
                     source.splitlines(keepends=True),
                     sorted_source.splitlines(keepends=True),
                     fromfile=f"a/{file_path}",
@@ -172,23 +160,19 @@ class CodeFormatter:
 
     @staticmethod
     def format(file_path: str, dry_run: bool = True) -> FormatResult:
-        """Format file with black."""
-        try:
-            import subprocess
-
-            args = ["black", "--check", "--quiet", file_path]
-            if not dry_run:
-                args = ["black", "--quiet", file_path]
-
-            proc = subprocess.run(
-                args,
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-
-            formatted = proc.returncode == 0
-            return FormatResult(file=file_path, formatted=not formatted)
-
-        except (subprocess.SubprocessError, OSError):
-            return FormatResult(file=file_path)
+        """Format file with black, or preview whether it would change."""
+        path: Path = Path(file_path)
+        before: bytes = path.read_bytes()
+        proc = run(
+            ["black", "--quiet", "--stdin-filename", file_path, "-"],
+            input=before,
+            capture_output=True,
+            timeout=30,
+        )
+        if proc.returncode:
+            detail: str = proc.stderr.decode(errors="replace").strip()
+            raise ValueError(f"black failed: {detail or proc.returncode}")
+        changed: bool = proc.stdout != before
+        if changed and not dry_run:
+            path.write_bytes(proc.stdout)
+        return FormatResult(file=file_path, formatted=changed)

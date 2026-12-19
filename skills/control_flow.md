@@ -113,7 +113,7 @@ def handle_status(code: int) -> str:
 ### Matching with Capture
 
 ```python
-def process_event(event: dict) -> None:
+def process_event(event: dict[str, object]) -> None:
     match event:
         case {"type": "click", "x": x, "y": y}:
             handle_click(x, y)

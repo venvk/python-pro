@@ -12,7 +12,10 @@ setup(
     version=loads(Path(".claude-plugin/plugin.json").read_text())["version"],
     python_requires=">=3.11",
     packages=["cli", "mcp_server", "memory", "skills"],
-    package_data={"skills": ["*.md", "python-pro/SKILL.md"], "cli": ["py.typed"]},
+    package_data={
+        "skills": ["*.md", "python-pro/SKILL.md"],
+        "cli": ["py.typed", "ruff_defaults.toml"],
+    },
     install_requires=Path("requirements.txt").read_text().splitlines(),
     entry_points={"console_scripts": ["python-pro=mcp_server.__main__:start"]},
 )

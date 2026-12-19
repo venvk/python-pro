@@ -24,6 +24,25 @@ class SkillDetector:
             "asyncio.Semaphore",
             "asyncio.TaskGroup",
         ],
+        "concurrency": [
+            "ThreadPoolExecutor",
+            "ProcessPoolExecutor",
+            "from threading",
+            "import threading",
+            "multiprocessing",
+            "to_thread",
+            "run_in_executor",
+            "from queue",
+        ],
+        "network": [
+            "from socket",
+            "import socket",
+            "from selectors",
+            "open_connection",
+            "start_server",
+            "create_datagram_endpoint",
+            "from http.client",
+        ],
         "http": [
             "import aiohttp",
             "from aiohttp",
@@ -31,11 +50,10 @@ class SkillDetector:
             "from httpx",
             "import curl_cffi",
             "from curl_cffi",
+            "import requests",
+            "from requests",
             "ClientSession",
             "AsyncClient",
-            ".get(",
-            ".post(",
-            ".request(",
         ],
         "database": [
             "import sqlalchemy",
@@ -48,6 +66,13 @@ class SkillDetector:
             "session.add(",
             "session.query",
             "create_async_engine",
+        ],
+        "design": [
+            "ABC",
+            "abstractmethod",
+            "isinstance(",
+            "super().",
+            "Protocol",
         ],
         "patterns": [
             "Protocol",
@@ -131,12 +156,14 @@ class SkillDetector:
             "import typer",
         ],
         "control_flow": [
-            "match ",
-            "case ",
+            "    match ",
+            "    case ",
             ":=",
             "except*",
             "ExceptionGroup",
         ],
+        "error_handling": ["ExceptionGroup", "except*", "retry"],
+        "api_design": ["__all__", "@overload", "@singledispatch", "deprecated"],
         "data_structures": [
             "@dataclass",
             "deque",
@@ -216,7 +243,7 @@ class SkillDetector:
     def detect(cls, file_path: str) -> list[str]:
         """Detect which skills are relevant for a file."""
         try:
-            content: str = Path(file_path).read_text()
+            content: str = Path(file_path).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return []
 
@@ -271,7 +298,7 @@ class SkillDetector:
 @lru_cache(maxsize=64)
 def _cached_digest(skill_file: Path) -> str:
     """LRU-cached digest of a skill markdown file."""
-    return SkillDetector._digest(skill_file.read_text())
+    return SkillDetector._digest(skill_file.read_text(encoding="utf-8"))
 
 
 class CodeAnalyzer:

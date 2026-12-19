@@ -24,7 +24,7 @@ from pathlib import Path
 from sys import argv, exit
 from typing import Final
 
-from cli.constants import IGNORED_DIRS as _IGNORED_PARTS
+from cli.constants import is_ignored
 
 # Literal-only inference; calls/names are reported with no suggestion.
 _LITERAL_INFERENCE: Final[dict[type[expr], str]] = {
@@ -58,7 +58,7 @@ class AnnotationReporter:
         """Return missing-annotation issues for a file. Never writes."""
         if tree is None:
             try:
-                tree = parse(file_path.read_text())
+                tree = parse(file_path.read_text(encoding="utf-8"))
             except (SyntaxError, UnicodeDecodeError):
                 return []
 
@@ -128,7 +128,7 @@ def check_directory(dir_path: Path) -> dict[str, list[MissingAnnotation]]:
     results: dict[str, list[MissingAnnotation]] = {}
     f: Path
     for f in sorted(dir_path.rglob("*.py")):
-        if any(part in _IGNORED_PARTS for part in f.parts):
+        if is_ignored(f, dir_path):
             continue
         issues: list[MissingAnnotation] = AnnotationReporter.check_file(f)
         if issues:
@@ -155,7 +155,7 @@ def main() -> None:
         print(f"\n{fp}: {len(issues)} missing")
         issue: MissingAnnotation
         for issue in issues:
-            hint: str = f" → {issue.suggestion}" if issue.suggestion else ""
+            hint: str = f" (suggested: {issue.suggestion})" if issue.suggestion else ""
             print(f"  line {issue.line}: {issue.name} [{issue.scope}]{hint}")
     print(f"\nTotal: {total} variables missing annotations")
     exit(1 if total else 0)

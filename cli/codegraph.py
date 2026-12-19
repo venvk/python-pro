@@ -13,6 +13,7 @@ from ast import (
     parse,
 )
 from collections import deque
+from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from hashlib import blake2b
 from json import dumps, loads
@@ -33,6 +34,8 @@ class FileNode:
     classes: list[str] = field(default_factory=list)
     functions: list[str] = field(default_factory=list)
     hash: str = ""
+    members: list[str] = field(default_factory=list)
+    stamp: str = ""
 
 
 class CodeGraph:
@@ -51,24 +54,22 @@ class CodeGraph:
     def build(self) -> None:
         """Scan all .py files and build the graph."""
         self._nodes.clear()
-        for folder, dirs, files in walk(self._root):
-            dirs[:] = [name for name in dirs if name not in _IGNORED]
-            for name in files:
-                if name.endswith(".py"):
-                    self._parse_file(Path(folder) / name)
+        for path in project_files(self._root):
+            self._parse_file(path)
         self._resolve_imports()
 
     def _parse_file(self, path: Path, content: str | None = None) -> None:
         """Extract imports, classes, functions from a single file."""
         try:
             if content is None:
-                content = path.read_text()
+                content = path.read_text(encoding="utf-8")
             tree: Module = parse(content)
         except (OSError, SyntaxError, UnicodeDecodeError):
             return
 
-        rel: str = str(path.relative_to(self._root))
-        node: FileNode = FileNode(path=rel)
+        relative: Path = path.relative_to(self._root)
+        rel: str = str(relative)
+        node: FileNode = FileNode(path=rel, stamp=_stamp(path))
         node.hash = blake2b(content.encode(), digest_size=8).hexdigest()
 
         for stmt in tree.body:
@@ -76,10 +77,17 @@ class CodeGraph:
                 for alias in stmt.names:
                     node.imports.append(alias.name)
             elif isinstance(stmt, ImportFrom):
-                if stmt.module:
-                    node.imports.append(stmt.module)
-                for alias in stmt.names or []:
-                    node.public_names.append(alias.name)
+                package: tuple[str, ...] = relative.parent.parts if stmt.level else ()
+                package = package[: len(package) - max(stmt.level - 1, 0)]
+                module: str = ".".join((*package, *filter(None, [stmt.module])))
+                if module:
+                    node.imports.append(module)
+                for alias in stmt.names:
+                    # "from package import module" depends on the module's file.
+                    node.members.append(f"{module}.{alias.name}".lstrip("."))
+                    # Only a package's __init__.py re-exports what it imports.
+                    if path.name == "__init__.py" and stmt.module != "__future__":
+                        node.public_names.append(alias.asname or alias.name)
             elif hasattr(stmt, "name"):
                 name: str = stmt.name
                 if name.startswith("_"):
@@ -96,17 +104,24 @@ class CodeGraph:
     def _resolve_imports(self) -> None:
         """Build reverse dependency map (imported_by)."""
         for node in self._nodes.values():
-            for imp in node.imports:
-                target: str | None = self._resolve_module(imp)
-                if target and target in self._nodes:
+            node.imported_by = []
+        for node in self._nodes.values():
+            targets = {
+                self._resolve_module(name, node.path)
+                for name in (*node.imports, *node.members)
+            }
+            for target in targets:
+                if target and target != node.path:
                     self._nodes[target].imported_by.append(node.path)
 
-    def _resolve_module(self, module: str) -> str | None:
-        """Try to resolve a module name to a relative file path."""
+    def _resolve_module(self, module: str, importer: str = "") -> str | None:
+        """Find a module's file from the root or any folder above the importer."""
         base = module.replace(".", "/")
-        for candidate in (f"{base}/__init__.py", f"{base}.py"):
-            if candidate in self._nodes:
-                return candidate
+        for folder in (Path(), Path("src"), *Path(importer).parents):
+            for candidate in (f"{base}/__init__.py", f"{base}.py"):
+                path = str(folder / candidate)
+                if path in self._nodes:
+                    return path
         return None
 
     def deps_of(self, file_path: str) -> list[str]:
@@ -140,7 +155,7 @@ class CodeGraph:
                 return
             for dep in node.imports:
                 deps.append({"file": dep, "depth": d})
-                target = self._resolve_module(dep)
+                target = self._resolve_module(dep, node.path)
                 if target:
                     _walk_deps(target, d + 1)
 
@@ -214,6 +229,8 @@ class CodeGraph:
                 "classes": n.classes,
                 "functions": n.functions,
                 "hash": n.hash,
+                "members": n.members,
+                "stamp": n.stamp,
             }
             for path, n in self._nodes.items()
         }
@@ -239,6 +256,8 @@ class CodeGraph:
                 classes=_names(d.get("classes", [])),
                 functions=_names(d.get("functions", [])),
                 hash=str(d.get("hash", "")),
+                members=_names(d.get("members", [])),
+                stamp=str(d.get("stamp", "")),
             )
         return graph
 
@@ -254,12 +273,17 @@ class CodeGraph:
 
     @classmethod
     def load(cls, cache_path: Path | None = None, root: str | Path = ".") -> CodeGraph:
-        """Load graph from JSON cache, or build fresh if missing."""
+        """Load the cached graph and bring it up to date, or build a fresh one."""
         if cache_path is None:
             cache_path = _graph_path(Path(root))
         try:
-            data: dict[str, dict[str, object]] = loads(cache_path.read_text())
-            return cls.from_dict(data, root)
+            data: dict[str, dict[str, object]] = loads(
+                cache_path.read_text(encoding="utf-8")
+            )
+            cached: CodeGraph = cls.from_dict(data, root)
+            if cached.refresh():
+                cached.save(cache_path)
+            return cached
         except (OSError, ValueError):
             graph: CodeGraph = cls(root)
             graph.build()
@@ -271,7 +295,7 @@ class CodeGraph:
         try:
             path: Path = Path(file_path).resolve()
             rel: str = str(path.relative_to(self._root))
-            content: str = path.read_text()
+            content: str = path.read_text(encoding="utf-8")
             new_hash: str = blake2b(content.encode(), digest_size=8).hexdigest()
 
             old_node: FileNode | None = self._nodes.get(rel)
@@ -282,18 +306,18 @@ class CodeGraph:
             new_node = self._nodes.get(rel)
             if new_node is None or new_node is old_node:
                 return False
-            if old_node:
-                new_node.imported_by = old_node.imported_by
-                if replace(old_node, hash=new_hash) == new_node:
-                    return not structure_only
-                for imp in old_node.imports:
-                    target = self._resolve_module(imp)
-                    if target and rel in self._nodes[target].imported_by:
-                        self._nodes[target].imported_by.remove(rel)
-            for imp in new_node.imports:
-                target = self._resolve_module(imp)
-                if target and rel not in self._nodes[target].imported_by:
-                    self._nodes[target].imported_by.append(rel)
+            self._resolve_imports()
+            if (
+                old_node
+                and replace(
+                    old_node,
+                    hash=new_hash,
+                    stamp=new_node.stamp,
+                    imported_by=new_node.imported_by,
+                )
+                == new_node
+            ):
+                return not structure_only
             return True
         except (OSError, SyntaxError):
             return False
@@ -306,29 +330,31 @@ class CodeGraph:
                 changed += 1
         return changed
 
-    def rebuild_incremental(self) -> int:
-        """Rebuild only files that changed since last save. Returns count."""
-        cache_path = _graph_path(self._root)
-        try:
-            old_data: dict[str, dict[str, object]] = loads(cache_path.read_text())
-        except (OSError, ValueError):
-            self.build()
-            return len(self._nodes)
+    def refresh(self) -> int:
+        """Re-read files added, edited or deleted since the last scan; count them."""
+        current: dict[str, Path] = {
+            str(path.relative_to(self._root)): path
+            for path in project_files(self._root)
+        }
+        removed: set[str] = self._nodes.keys() - current.keys()
+        for rel in removed:
+            del self._nodes[rel]
+        edited: list[Path] = [
+            path
+            for rel, path in current.items()
+            if rel not in self._nodes or self._nodes[rel].stamp != _stamp(path)
+        ]
+        for path in edited:
+            self._parse_file(path)
+        if removed or edited:
+            self._resolve_imports()
+        return len(removed) + len(edited)
 
-        changed: int = 0
-        for path in self._root.rglob("*.py"):
-            if any(part in _IGNORED for part in path.parts):
-                continue
-            rel: str = str(path.relative_to(self._root))
-            try:
-                content: str = path.read_text()
-                new_hash: str = blake2b(content.encode(), digest_size=8).hexdigest()
-                old_hash: str = str(old_data.get(rel, {}).get("hash", ""))
-                if new_hash != old_hash:
-                    self.update_file(str(path))
-                    changed += 1
-            except (OSError, SyntaxError):
-                continue
+    def rebuild_incremental(self) -> int:
+        """Refresh the graph and persist it. Returns the number of changed files."""
+        changed: int = self.refresh()
+        if changed:
+            self.save()
         return changed
 
     def stats(self) -> dict[str, int]:
@@ -343,6 +369,30 @@ class CodeGraph:
             "classes": total_classes,
             "functions": total_functions,
         }
+
+
+def project_files(root: Path) -> Iterator[Path]:
+    """Yield a project's Python files, without descending into a home directory."""
+    home: Path = Path.home()
+    if root == home or root in home.parents:
+        yield from sorted(root.glob("*.py"))
+        return
+    for folder, dirs, files in walk(root):
+        dirs[:] = sorted(
+            name
+            for name in dirs
+            if name not in _IGNORED
+            and not (Path(folder) / name / "pyvenv.cfg").exists()
+        )
+        for name in sorted(files):
+            if name.endswith(".py"):
+                yield Path(folder) / name
+
+
+def _stamp(path: Path) -> str:
+    """Identify a file version without reading it."""
+    stat = path.stat()
+    return f"{stat.st_mtime_ns}:{stat.st_size}"
 
 
 def _names(value: object) -> list[str]:
