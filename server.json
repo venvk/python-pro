@@ -3,7 +3,7 @@
   "name": "io.github.venvk/python-pro",
   "title": "Python Pro",
   "description": "Lint, type-check and fix Python files locally with Ruff, mypy and AST checks.",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "repository": {
     "url": "https://github.com/venvk/python-pro",
     "source": "github"
@@ -11,8 +11,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/venvk/python-pro/releases/download/v0.0.5/python-pro.mcpb",
-      "fileSha256": "e630fd5ecb710bf88cc9efea08fb201438ce65ec3a050d2b0b6c0f2eb975a8dc",
+      "identifier": "https://github.com/venvk/python-pro/releases/download/v0.0.6/python-pro.mcpb",
+      "fileSha256": "3cce438fbc9acf5b82cdefe5ab6684f643fab27d014669bc4e5c55906a809ce2",
       "transport": {
         "type": "stdio"
       }

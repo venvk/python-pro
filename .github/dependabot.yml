@@ -7,6 +7,10 @@ updates:
     groups:
       python:
         patterns: ["*"]
+    # Major versions need code changes: mcp 2 renames the server API.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

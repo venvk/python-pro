@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "python-pro",
   "display_name": "Python Pro",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "Lint, type-check, secure and fix local Python files with 50 tools, without a model call.",
   "icon": "icon.png",
   "documentation": "https://github.com/venvk/python-pro/wiki",

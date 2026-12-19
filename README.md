@@ -111,7 +111,7 @@ command and six agents, and [runs no code](python-pro-review/README.md).
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/), Git and Node.js, then run:
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g
 ```
 
 It finds the clients on your computer and lists them. Keep the ones you want selected and confirm. Leave out
@@ -127,7 +127,7 @@ To set up just one client, open it below and copy its command.
 <summary><img src="assets/clients/antigravity.png" width="18" height="18" align="center" alt=""> Antigravity</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a antigravity
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a antigravity
 ```
 
 </details>
@@ -135,7 +135,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/cline.png" width="18" height="18" align="center" alt=""> Cline extension for VS Code</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a cline
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a cline
 ```
 
 </details>
@@ -143,7 +143,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/cursor.png" width="18" height="18" align="center" alt=""> Cursor</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a cursor
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a cursor
 ```
 
 </details>
@@ -153,7 +153,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 Uses `~/.junie/mcp/mcp.json`.
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a junie
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a junie
 ```
 
 </details>
@@ -161,7 +161,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/vscode.png" width="18" height="18" align="center" alt=""> VS Code</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a vscode
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a vscode
 ```
 
 </details>
@@ -169,7 +169,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/windsurf.png" width="18" height="18" align="center" alt=""> Windsurf</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a windsurf
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a windsurf
 ```
 
 </details>
@@ -179,7 +179,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 Run it in the root of the project where you want the checks.
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -y -a zed
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -y -a zed
 ```
 
 </details>
@@ -194,7 +194,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/codex.png" width="18" height="18" align="center" alt=""> Codex</summary>
 
 ```sh
-codex mcp add python-pro -- uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro
+codex mcp add python-pro -- uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro
 ```
 
 </details>
@@ -202,7 +202,7 @@ codex mcp add python-pro -- uvx --from git+https://github.com/venvk/python-pro@v
 <summary><img src="assets/clients/amp.png" width="18" height="18" align="center" alt=""> Amp</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a amp
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a amp
 ```
 
 </details>
@@ -210,7 +210,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/cline.png" width="18" height="18" align="center" alt=""> Cline CLI</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a cline-cli
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a cline-cli
 ```
 
 </details>
@@ -220,7 +220,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 Shared with Devin Local. Skip it if Devin already imports your Windsurf settings.
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a devin
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a devin
 ```
 
 </details>
@@ -228,7 +228,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/factory.png" width="18" height="18" align="center" alt=""> Factory Droid</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a factory-droid
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a factory-droid
 ```
 
 </details>
@@ -236,7 +236,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/fx.png" width="18" height="18" align="center" alt=""> fx</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a fx
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a fx
 ```
 
 </details>
@@ -244,7 +244,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/gemini.png" width="18" height="18" align="center" alt=""> Gemini CLI</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a gemini-cli
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a gemini-cli
 ```
 
 </details>
@@ -252,7 +252,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/copilot.png" width="18" height="18" align="center" alt=""> GitHub Copilot CLI</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a github-copilot-cli
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a github-copilot-cli
 ```
 
 </details>
@@ -260,7 +260,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/goose.png" width="18" height="18" align="center" alt=""> Goose</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a goose
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a goose
 ```
 
 </details>
@@ -268,7 +268,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/grok.png" width="18" height="18" align="center" alt=""> Grok Build</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a grok-build
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a grok-build
 ```
 
 </details>
@@ -276,7 +276,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/hermes.png" width="18" height="18" align="center" alt=""> Hermes Agent</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a hermes
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a hermes
 ```
 
 </details>
@@ -284,7 +284,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/kilo.png" width="18" height="18" align="center" alt=""> Kilo Code</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a kilo-code
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a kilo-code
 ```
 
 </details>
@@ -292,7 +292,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/kimi.png" width="18" height="18" align="center" alt=""> Kimi Code</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a kimi-code
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a kimi-code
 ```
 
 </details>
@@ -300,7 +300,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/kiro.png" width="18" height="18" align="center" alt=""> Kiro CLI</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a kiro-cli
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a kiro-cli
 ```
 
 </details>
@@ -308,7 +308,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/mastra.png" width="18" height="18" align="center" alt=""> Mastra Code</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a mastracode
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a mastracode
 ```
 
 </details>
@@ -316,7 +316,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/mcporter.png" width="18" height="18" align="center" alt=""> MCPorter</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a mcporter
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a mcporter
 ```
 
 </details>
@@ -324,7 +324,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/openclaw.png" width="18" height="18" align="center" alt=""> OpenClaw</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a openclaw
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a openclaw
 ```
 
 </details>
@@ -332,7 +332,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 <summary><img src="assets/clients/opencode.png" width="18" height="18" align="center" alt=""> OpenCode</summary>
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a opencode
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a opencode
 ```
 
 </details>
@@ -342,7 +342,7 @@ npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 
 Run `pi install npm:pi-mcp-adapter` first, then this command, then `/reload`.
 
 ```sh
-npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro" -n python-pro -g -y -a pi
+npx -y add-mcp@2.8.0 "uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro" -n python-pro -g -y -a pi
 ```
 
 </details>
@@ -362,7 +362,7 @@ Claude Desktop, or select Claude Desktop in the command above.
 <summary><strong>Claude Code without the plugin</strong></summary>
 
 ```sh
-claude mcp add --scope user python-pro -- uvx --from git+https://github.com/venvk/python-pro@v0.0.5 python-pro
+claude mcp add --scope user python-pro -- uvx --from git+https://github.com/venvk/python-pro@v0.0.6 python-pro
 ```
 
 </details>
@@ -373,7 +373,7 @@ claude mcp add --scope user python-pro -- uvx --from git+https://github.com/venv
 Set the command to `uvx` and the arguments to:
 
 ```json
-["--from", "git+https://github.com/venvk/python-pro@v0.0.5", "python-pro"]
+["--from", "git+https://github.com/venvk/python-pro@v0.0.6", "python-pro"]
 ```
 
 </details>

@@ -1,7 +1,7 @@
 {
   "name": "python-pro",
   "displayName": "Python Pro",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "description": "Senior-level Python 3.11+ for Claude Code. Every edit is fixed and checked on your machine: strict typing, SOLID design, safe concurrency, security and lean dependencies. Includes 50 MCP tools, live diagnostics and six specialist agents.",
   "icon": "./.claude-plugin/icon.png",
   "author": {

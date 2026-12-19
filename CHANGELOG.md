@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.6
+
+- Updates `mcp` to 1.30.0, Black to 26.10.1 and Pylint to 4.0.9, which fix known vulnerabilities in earlier versions.
+- The README has a ready-to-paste install command for each MCP client.
+
 ## 0.0.5
 
 The number skips to 0.0.5 because the MCP Registry already lists 0.0.4.
